@@ -1,0 +1,5 @@
+# Copy this file to db.properties and fill in your own values.
+# db.properties is in .gitignore and must never be committed.
+db.url=jdbc:mysql://localhost:3306/library_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh
+db.username=library_user
+db.password=CHANGE_ME

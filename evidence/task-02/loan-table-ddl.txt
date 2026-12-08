@@ -1,0 +1,21 @@
+mysql> SHOW CREATE TABLE loan\G
+*************************** 1. row ***************************
+       Table: loan
+Create Table: CREATE TABLE `loan` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `book_id` int NOT NULL,
+  `member_id` int NOT NULL,
+  `borrow_date` date NOT NULL,
+  `due_date` date NOT NULL,
+  `return_date` date DEFAULT NULL,
+  `fine_amount` decimal(10,2) NOT NULL DEFAULT '0.00',
+  PRIMARY KEY (`id`),
+  KEY `idx_loan_member` (`member_id`),
+  KEY `idx_loan_book` (`book_id`),
+  KEY `idx_loan_due_date` (`due_date`),
+  CONSTRAINT `fk_loan_book` FOREIGN KEY (`book_id`) REFERENCES `book` (`id`),
+  CONSTRAINT `fk_loan_member` FOREIGN KEY (`member_id`) REFERENCES `member` (`id`),
+  CONSTRAINT `ck_loan_dates` CHECK ((`due_date` >= `borrow_date`)),
+  CONSTRAINT `ck_loan_fine` CHECK ((`fine_amount` >= 0)),
+  CONSTRAINT `ck_loan_return` CHECK (((`return_date` is null) or (`return_date` >= `borrow_date`)))
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci

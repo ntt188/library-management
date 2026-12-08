@@ -10,7 +10,7 @@
 | Task | Name | Skill | Status | Mentor Confirmation |
 |---|---|---|---|---|
 | 01 | Architecture & Package Structure | Software Design | REVIEW (chờ xác nhận) | Pending |
-| 02 | Database Schema (MySQL) | Database Design | NOT STARTED | Pending |
+| 02 | Database Schema (MySQL) | Database Design | REVIEW (chờ xác nhận) | Pending |
 | 03 | Core Business Logic | Java SE | NOT STARTED | Pending |
 | 04 | SOLID Refactor | SOLID Principles | NOT STARTED | Pending |
 | 05 | Design Patterns | Software Design Patterns | NOT STARTED | Pending |
@@ -70,7 +70,55 @@ Xác lập kiến trúc phân tầng, trách nhiệm từng package và hợp đ
 - Confirmation Status: Pending
 
 ## TASK 02: DATABASE SCHEMA (MYSQL)
-*(Chưa thực hiện)*
+
+#### 1. Original Requirement
+Tự xây dựng project thực hành bằng Java và áp dụng skill trong danh sách Phase 1; mỗi task ghi rõ skill, nội dung thực hiện, kết quả.
+
+#### 2. Skill Applied
+Database Design (schema, tables, PK, FK, relationships, constraints, data types, normalization).
+
+#### 3. Objective
+Thiết kế và triển khai database MySQL cho hệ thống thư viện, có ràng buộc dữ liệu ở mức database.
+
+#### 4. Work Performed
+- Thiết kế 6 bảng, ERD và giải thích chuẩn hóa (`docs/DATABASE_DESIGN.md`).
+- Viết `database/schema.sql`, `seed.sql`, `verify.sql`, `negative-tests.sql`.
+- Tạo database `library_db` và user `library_user` (chỉ có quyền trên `library_db`) bằng MySQL Workbench.
+- Chạy schema, seed, verify và negative tests trên MySQL 8.2 qua user `library_user`.
+
+#### 5. Implementation Details
+- Bảng: `category`, `author`, `book`, `book_author` (N–N, composite PK), `member`, `loan`.
+- Constraint: 5 FK, UNIQUE (`isbn`, `email`, `category.name`), CHECK (số bản sách, ngày mượn/trả, tiền phạt ≥ 0), ENUM `member_type`, NOT NULL.
+- Kiểu dữ liệu: `DECIMAL(10,2)` cho tiền, `DATE` cho ngày, `utf8mb4`.
+- Index: `loan(member_id)`, `loan(book_id)`, `loan(due_date)`.
+- Quyết định có chủ đích: lưu `book.available_copies` (denormalize) và `loan.fine_amount`; lý do ghi trong `docs/DATABASE_DESIGN.md`.
+
+#### 6. Results
+- `schema.sql` và `seed.sql` chạy thành công (exit 0); 6 bảng có dữ liệu mẫu (author 4, book 4, book_author 4, category 3, loan 4, member 3).
+- `verify.sql`: truy vấn JOIN và N–N đúng; tìm được 1 loan quá hạn (Clean Code, 14 ngày); thống kê loan theo member đúng.
+- `negative-tests.sql`: cả 6 lệnh vi phạm bị MySQL từ chối (UNIQUE 1062, CHECK 3819 ×2, FK 1452, FK 1451, ENUM 1265); số bản ghi sau test không đổi (book 4, member 3).
+- Chưa kiểm tra: schema chưa được dùng bởi Java code (làm ở Task 03).
+
+#### 7. Evidence
+- `evidence/task-02/00-create-database-user.png`: tạo `library_db` và `library_user` trong Workbench (ảnh chụp thật, password đã che).
+- `evidence/task-02/01-verify-queries.png`, `02-negative-tests.png`, `03-loan-table-ddl.png`: render từ output thật của các lệnh `mysql` chạy ngày 2026-12-08 (không phải ảnh chụp Workbench).
+- `evidence/task-02/04-erd.png`: EER Diagram của `library_db` tạo bằng Reverse Engineer trong MySQL Workbench (ảnh chụp thật), thể hiện 6 bảng, các cột PK/FK và quan hệ giữa chúng.
+- Output dạng text: `verify-output.txt`, `negative-tests-output.txt`, `loan-table-ddl.txt`.
+- Source: `database/schema.sql`, `database/seed.sql`, `database/verify.sql`, `database/negative-tests.sql`, `docs/DATABASE_DESIGN.md`.
+
+#### 8. Requirement Verification
+| Yêu cầu | Kết quả |
+|---|---|
+| Skill được áp dụng, ghi rõ | Database Design – Verified |
+| Nội dung thực hiện và kết quả | Mục 4, 6 – Verified |
+| Evidence | Có – Verified |
+| Source code liên quan | Có – Verified |
+
+#### 9. Mentor Review
+- Review Status: Pending
+- Mentor Feedback: (chưa có)
+- Confirmation Status: Pending
+
 
 ## TASK 03: CORE BUSINESS LOGIC
 *(Chưa thực hiện)*
