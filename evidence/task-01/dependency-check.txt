@@ -1,0 +1,32 @@
+## Package tree
+src/main/java/com/library/app/Main.java
+src/main/java/com/library/app/package-info.java
+src/main/java/com/library/domain/Book.java
+src/main/java/com/library/domain/Loan.java
+src/main/java/com/library/domain/Member.java
+src/main/java/com/library/domain/package-info.java
+src/main/java/com/library/exception/package-info.java
+src/main/java/com/library/factory/package-info.java
+src/main/java/com/library/repository/BookRepository.java
+src/main/java/com/library/repository/LoanRepository.java
+src/main/java/com/library/repository/MemberRepository.java
+src/main/java/com/library/repository/jdbc/package-info.java
+src/main/java/com/library/repository/package-info.java
+src/main/java/com/library/service/BookService.java
+src/main/java/com/library/service/BorrowService.java
+src/main/java/com/library/service/MemberService.java
+src/main/java/com/library/service/package-info.java
+src/main/java/com/library/strategy/package-info.java
+src/main/java/com/library/util/package-info.java
+
+## Rule 1: domain must not import other project packages (expect no lines)
+(none)
+
+## Rule 2: service/app must not import repository.jdbc (expect no lines)
+(none)
+
+## Rule 3: no SQL/JDBC in service/app/domain (expect no lines)
+(none)
+
+## Rule 3b: no System.out in service (expect no lines)
+(none)

@@ -1,0 +1,6 @@
+target/
+.idea/
+*.iml
+.DS_Store
+# Local DB credentials - never commit
+src/main/resources/db.properties

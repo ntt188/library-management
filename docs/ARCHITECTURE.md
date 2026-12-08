@@ -1,0 +1,59 @@
+# Architecture – Library Management System
+
+## 1. Layered Architecture
+
+```
+┌──────────────────────────────┐
+│  app        (Console UI)     │  reads input, prints output
+└──────────────┬───────────────┘
+               │ calls
+┌──────────────▼───────────────┐
+│  service    (Business rules) │  BookService, MemberService, BorrowService
+└───────┬──────────────┬───────┘
+        │ uses         │ uses
+┌───────▼──────┐  ┌────▼─────────────────────┐
+│  domain      │  │ repository (interfaces)  │
+│  Book,       │◄─┤ BookRepository, ...      │
+│  Member,Loan │  └────▲─────────────────────┘
+└──────────────┘       │ implements
+                ┌──────┴───────────────┐
+                │ repository.jdbc      │  SQL + JDBC → MySQL
+                └──────────────────────┘
+
+Supporting packages: strategy, factory (Task 05), exception (Task 03), util (DB connection)
+```
+
+## 2. Package responsibilities
+
+| Package | Responsibility | May depend on |
+|---|---|---|
+| `app` | Console menu, input/output | `service`, `domain` |
+| `service` | Business rules and workflows | `domain`, `repository` (interfaces), `exception`, `strategy` |
+| `domain` | Entities | nothing in this project |
+| `repository` | Interfaces for data access | `domain` |
+| `repository.jdbc` | JDBC/SQL implementations | `repository`, `domain`, `util` |
+| `strategy`, `factory` | Fine calculation and object creation (Task 05) | `domain` |
+| `exception` | Custom business exceptions | nothing |
+| `util` | DB connection, config loading | nothing |
+
+## 3. Dependency rules (checked in Task 01)
+1. `domain` imports nothing from other project packages.
+2. `service` and `app` never import `repository.jdbc` (no SQL outside the JDBC package).
+3. `app` contains no business rules; `service` contains no SQL or `System.out`.
+4. Dependencies point one way: `app → service → repository (interface) ← repository.jdbc`.
+
+Rule 2 and the interface-based design let us swap the database or fake the repository in tests without touching `service`.
+
+## 4. Main workflow: borrow a book
+1. `app` reads `memberId`, `bookId` and calls `BorrowService.borrowBook`.
+2. `service` loads Member and Book via repository interfaces, checks rules (copies available, borrow limit), creates a `Loan`, decreases available copies, saves both.
+3. `repository.jdbc` runs the SQL.
+4. `app` prints the result or the error message.
+
+*(Steps 2–3 are implemented in Task 03; Task 01 defines the structure and contracts only.)*
+
+## 5. Design decisions
+- **JDBC without framework:** simple for a beginner and shows SQL/database skills directly.
+- **Repository interfaces:** keeps the service layer independent of MySQL; also makes unit testing (Task 06) possible.
+- **No DTO/Controller/Spring layers:** unnecessary for a console MVP.
+- **Domain classes are skeletons:** `Book`, `Member`, `Loan` only hold data now; richer behaviour (inheritance, rules) comes in Task 03.
