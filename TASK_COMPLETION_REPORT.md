@@ -51,6 +51,9 @@ Xác lập kiến trúc phân tầng, trách nhiệm từng package và hợp đ
 - Tài liệu: `docs/ARCHITECTURE.md`
 - Build: `evidence/task-01/build-output.txt`
 - Dependency check và cây package: `evidence/task-01/dependency-check.txt`
+- Screenshot cây package: `evidence/task-01/01-package-tree.png`
+- Screenshot build `BUILD SUCCESS`: `evidence/task-01/02-build-success.png`
+  (Ảnh được render từ output thật của lệnh `find` và `mvn clean compile` chạy ngày 2026-12-08, không phải ảnh chụp cửa sổ IDE.)
 - Source: `src/main/java/com/library/repository/BookRepository.java`, `.../service/BorrowService.java`, `.../domain/Loan.java`, `.../*/package-info.java`
 
 #### 8. Requirement Verification
