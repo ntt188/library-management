@@ -1,0 +1,4 @@
+243c243
+< Error: Member type must be STUDENT or TEACHER
+---
+> Error: Member type must be one of [STUDENT, TEACHER]

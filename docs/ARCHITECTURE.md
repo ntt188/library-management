@@ -29,11 +29,12 @@ Supporting packages: strategy, factory (Task 05), exception (Task 03), util (DB 
 |---|---|---|
 | `Main` (root package) | Composition root: creates and wires all objects | everything |
 | `app` | Console menu, input/output | `service` (interfaces), `domain`, `exception` |
-| `service` | Service interfaces; `service.impl` holds the implementations with business rules | `domain`, `repository` (interfaces), `exception`, `strategy` |
+| `service` | Service interfaces; `service.impl` holds the implementations with business rules | `domain`, `repository` (interfaces), `exception`, `factory` |
 | `domain` | Entities | nothing in this project |
 | `repository` | Interfaces for data access | `domain` |
-| `repository.jdbc` | JDBC/SQL implementations | `repository`, `domain`, `util` |
-| `strategy`, `factory` | Fine calculation and object creation (Task 05) | `domain` |
+| `repository.jdbc` | JDBC/SQL implementations | `repository`, `domain`, `util`, `factory` |
+| `strategy` | Fine calculation rules (Strategy pattern) | nothing in this project |
+| `factory` | Creates `Member` and finds `FineStrategy` by type | `domain`, `strategy`, `exception` |
 | `exception` | Custom business exceptions | nothing |
 | `util` | DB connection, config loading | nothing |
 
@@ -65,3 +66,8 @@ Rule 2 and the interface-based design let us swap the database or fake the repos
 - `BookService.addBook` now takes `categoryId`; `MemberService.registerMember` takes a member `type`.
 - `LoanRepository` replaced `save/update` with `saveBorrow` and `saveReturn`: each inserts/updates the loan **and** changes `book.available_copies` in one database transaction, so stock and loans cannot get out of sync.
 - `Clock` is injected into services so dates can be controlled in tests (Task 06).
+
+## 7. Changes made in Task 05
+- New `strategy` package (`FineStrategy` + per-member-type rules) and `factory` package (`MemberFactory`, `FineStrategyFactory`). See `docs/DESIGN_PATTERNS.md`.
+- `BorrowServiceImpl` and `MemberServiceImpl` take the factories by constructor; `JdbcMemberRepository` takes `MemberFactory`. `Main` registers the types.
+- The two `switch (type)` blocks and the `FINE_PER_DAY` constant are removed.

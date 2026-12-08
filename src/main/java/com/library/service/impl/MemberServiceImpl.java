@@ -1,8 +1,7 @@
 package com.library.service.impl;
 
 import com.library.domain.Member;
-import com.library.domain.Student;
-import com.library.domain.Teacher;
+import com.library.factory.MemberFactory;
 import com.library.exception.InvalidInputException;
 import com.library.repository.MemberRepository;
 import com.library.service.MemberService;
@@ -12,10 +11,12 @@ import java.util.List;
 
 public class MemberServiceImpl implements MemberService {
     private final MemberRepository memberRepository;
+    private final MemberFactory memberFactory;
     private final Clock clock;
 
-    public MemberServiceImpl(MemberRepository memberRepository, Clock clock) {
+    public MemberServiceImpl(MemberRepository memberRepository, MemberFactory memberFactory, Clock clock) {
         this.memberRepository = memberRepository;
+        this.memberFactory = memberFactory;
         this.clock = clock;
     }
 
@@ -31,12 +32,7 @@ public class MemberServiceImpl implements MemberService {
             throw new InvalidInputException("Email " + email.trim() + " is already registered");
         }
         LocalDate today = LocalDate.now(clock);
-        // Task 05 will move this switch into a MemberFactory.
-        Member member = switch (type == null ? "" : type.trim().toUpperCase()) {
-            case "STUDENT" -> new Student(0, name.trim(), email.trim(), today);
-            case "TEACHER" -> new Teacher(0, name.trim(), email.trim(), today);
-            default -> throw new InvalidInputException("Member type must be STUDENT or TEACHER");
-        };
+        Member member = memberFactory.create(0, name.trim(), email.trim(), type, today);
         return memberRepository.save(member);
     }
 

@@ -1,0 +1,26 @@
+## Dependency rules after Task 05 (2026-12-08 21:17)
+## Rule 1: domain imports no project package (expect none)
+(none)
+## Rule 2: service/app import no repository.jdbc (expect none)
+(none)
+## Rule 3: no java.sql in service/app/domain/strategy/factory (expect none)
+(none)
+## strategy imports (expect only java.* )
+3:import java.math.BigDecimal;
+3:import java.math.BigDecimal;
+3:import java.math.BigDecimal;
+3:import java.math.BigDecimal;
+## factory imports
+import com.library.domain.Member;
+import com.library.exception.InvalidInputException;
+import com.library.strategy.FineStrategy;
+import java.time.LocalDate;
+import java.util.LinkedHashMap;
+import java.util.Map;
+## Removed: FINE_PER_DAY constant and member-type switch in service/repository (expect none)
+(none)
+## Where member types are registered (only Main)
+src/main/java/com/library/Main.java:37:                .register("STUDENT", Student::new)
+src/main/java/com/library/Main.java:38:                .register("TEACHER", Teacher::new);
+src/main/java/com/library/Main.java:40:                .register("STUDENT", new StudentFineStrategy())
+src/main/java/com/library/Main.java:41:                .register("TEACHER", new TeacherFineStrategy());

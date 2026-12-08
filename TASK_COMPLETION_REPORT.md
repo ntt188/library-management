@@ -13,7 +13,7 @@
 | 02 | Database Schema (MySQL) | Database Design | COMPLETED (đã commit) | Pending |
 | 03 | Core Business Logic | Java SE | COMPLETED (đã commit) | Pending |
 | 04 | SOLID Refactor | SOLID Principles | COMPLETED (đã commit) | Pending |
-| 05 | Design Patterns | Software Design Patterns | NOT STARTED | Pending |
+| 05 | Design Patterns | Software Design Patterns | COMPLETED (đã commit) | Pending |
 | 06 | Unit Testing | Java Testing | NOT STARTED | Pending |
 
 ---
@@ -232,7 +232,57 @@ Rà soát code Task 03, refactor ở những chỗ thật sự vi phạm, và ch
 
 
 ## TASK 05: DESIGN PATTERNS
-*(Chưa thực hiện)*
+
+#### 1. Original Requirement
+Mỗi task có skill rõ ràng, nội dung thực hiện, kết quả, evidence và source code. Skill của task này: Software Design Patterns.
+
+#### 2. Skill Applied
+Software Design Patterns (Strategy, Factory).
+
+#### 3. Objective
+Xử lý phần OCP còn thiếu từ Task 04: bỏ hằng số phạt và hai khối `switch` tạo Member, để thêm loại member / luật phạt mới mà không sửa code cũ.
+
+#### 4. Work Performed
+- **Strategy:** `FineStrategy` + `PerDayFineStrategy`, `StudentFineStrategy` (1000 VND/ngày), `TeacherFineStrategy` (500 VND/ngày). `BorrowServiceImpl.returnBook` lấy strategy theo loại member thay cho `FINE_PER_DAY`.
+- **Factory:** `MemberFactory` (thay hai `switch` ở `MemberServiceImpl` và `JdbcMemberRepository`) và `FineStrategyFactory`; đăng ký kiểu trong `Main`.
+- **Builder:** không dùng, vì class chỉ 4–6 field và đã có constructor hợp lý (giải thích trong `docs/DESIGN_PATTERNS.md`).
+- Reset DB (schema + seed), chạy lại cùng input demo của Task 03/04, so sánh với transcript Task 04.
+- Chạy `OcpProof` (ngoài `src/`) thêm loại `VISITOR` + luật phạt mới mà không sửa lớp có sẵn.
+
+#### 5. Implementation Details
+| Pattern | Vấn đề trước đó | Vị trí |
+|---|---|---|
+| Strategy | Phạt là hằng số chung cho mọi member | `strategy/*.java`, `service/impl/BorrowServiceImpl.java` (`returnBook`) |
+| Factory | `switch (type)` lặp ở 2 nơi | `factory/MemberFactory.java`, `factory/FineStrategyFactory.java`, `Main.java` (đăng ký) |
+
+**Thay đổi luật nghiệp vụ có chủ đích:** phạt Teacher là 500 VND/ngày (trước đó mọi member 1000). Student giữ nguyên. Mức 500 là lựa chọn của tôi, cần Mentor/bạn xác nhận hoặc chỉnh.
+
+#### 6. Results
+- Diff: 12 file (+148 / −29 dòng), 6 file mới trong `strategy/` và `factory/`.
+- `mvn compile`, `mvn test` (smoke test) thành công.
+- Demo cùng input + cùng seed: so với Task 04 chỉ khác **1 dòng** — thông báo lỗi loại member sai đổi từ `must be STUDENT or TEACHER` thành `must be one of [STUDENT, TEACHER]` (do Factory sinh ra). Các kết quả khác, gồm phạt 14000.00 của student, giữ nguyên.
+- `OcpProof`: STUDENT 14 ngày → 14000.00, TEACHER → 7000.00, VISITOR mới → 28000.00, loại không biết bị từ chối.
+- Dependency rules không vi phạm; `FINE_PER_DAY` và `case "STUDENT"/"TEACHER"` không còn trong `src/main`.
+- Giới hạn: luật phạt Teacher mới được kiểm bằng `OcpProof`, chưa có demo end-to-end với loan quá hạn của teacher và chưa có unit test (Task 06); loại member mới muốn lưu DB còn phải thêm vào `ENUM` trong `schema.sql`; `Main` vẫn là nơi phải thêm dòng `register`.
+
+#### 7. Evidence
+- `evidence/task-05/01-strategy-and-factory-code.png`, `02-service-diff.png`, `03-behaviour-comparison.png`, `04-ocp-proof.png`, `05-dependency-check.png` (render từ output thật của lệnh/file, không phải ảnh IDE).
+- Text: `patterns.diff`, `patterns-diffstat.txt`, `behaviour-diff.txt`, `demo-output-after-patterns.txt`, `dependency-check.txt`, `ocp-proof/OcpProof.java`, `ocp-proof/ocp-proof-output.txt`.
+- Tài liệu: `docs/DESIGN_PATTERNS.md`, `docs/ARCHITECTURE.md` (mục 7), `docs/SOLID_REVIEW.md` (cập nhật OCP).
+- Source: `strategy/`, `factory/`, `Main.java`, `service/impl/`, `repository/jdbc/JdbcMemberRepository.java`.
+
+#### 8. Requirement Verification
+| Yêu cầu | Kết quả |
+|---|---|
+| Skill được áp dụng, ghi rõ | Software Design Patterns – Verified |
+| Nội dung thực hiện và kết quả | Mục 4, 5, 6 – Verified |
+| Evidence | Có – Verified |
+| Source code liên quan | Có – Verified |
+
+#### 9. Mentor Review
+- Review Status: Pending
+- Mentor Feedback: (chưa có)
+- Confirmation Status: Pending
 
 ## TASK 06: UNIT TESTING
 *(Chưa thực hiện)*

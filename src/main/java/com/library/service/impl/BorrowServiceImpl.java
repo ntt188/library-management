@@ -9,29 +9,28 @@ import com.library.exception.BorrowLimitExceededException;
 import com.library.exception.LoanAlreadyReturnedException;
 import com.library.exception.LoanNotFoundException;
 import com.library.exception.MemberNotFoundException;
+import com.library.factory.FineStrategyFactory;
 import com.library.repository.BookRepository;
 import com.library.repository.LoanRepository;
 import com.library.repository.MemberRepository;
 import com.library.service.BorrowService;
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 
 public class BorrowServiceImpl implements BorrowService {
-    /** Fine per overdue day (VND). Task 05 replaces this constant with a Strategy per member type. */
-    private static final BigDecimal FINE_PER_DAY = new BigDecimal("1000");
-
     private final BookRepository bookRepository;
     private final MemberRepository memberRepository;
     private final LoanRepository loanRepository;
+    private final FineStrategyFactory fineStrategies;
     private final Clock clock;
 
     public BorrowServiceImpl(BookRepository bookRepository, MemberRepository memberRepository,
-                             LoanRepository loanRepository, Clock clock) {
+                             LoanRepository loanRepository, FineStrategyFactory fineStrategies, Clock clock) {
         this.bookRepository = bookRepository;
         this.memberRepository = memberRepository;
         this.loanRepository = loanRepository;
+        this.fineStrategies = fineStrategies;
         this.clock = clock;
     }
 
@@ -66,8 +65,10 @@ public class BorrowServiceImpl implements BorrowService {
                     + loan.getReturnDate());
         }
         LocalDate today = LocalDate.now(clock);
+        Member member = memberRepository.findById(loan.getMemberId())
+                .orElseThrow(() -> new MemberNotFoundException("Member " + loan.getMemberId() + " not found"));
         long daysLate = loan.daysOverdue(today);
-        loan.markReturned(today, FINE_PER_DAY.multiply(BigDecimal.valueOf(daysLate)).setScale(2));
+        loan.markReturned(today, fineStrategies.forMemberType(member.getType()).calculate(daysLate));
         loanRepository.saveReturn(loan);
         return loan;
     }

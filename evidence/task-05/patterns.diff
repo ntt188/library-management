@@ -1,0 +1,351 @@
+diff --git a/src/main/java/com/library/Main.java b/src/main/java/com/library/Main.java
+index 594b659..fd2b541 100644
+--- a/src/main/java/com/library/Main.java
++++ b/src/main/java/com/library/Main.java
+@@ -2,6 +2,10 @@ package com.library;
+ 
+ import com.library.app.ConsoleIO;
+ import com.library.app.ConsoleMenu;
++import com.library.domain.Student;
++import com.library.domain.Teacher;
++import com.library.factory.FineStrategyFactory;
++import com.library.factory.MemberFactory;
+ import com.library.repository.BookRepository;
+ import com.library.repository.LoanRepository;
+ import com.library.repository.MemberRepository;
+@@ -14,6 +18,8 @@ import com.library.service.MemberService;
+ import com.library.service.impl.BookServiceImpl;
+ import com.library.service.impl.BorrowServiceImpl;
+ import com.library.service.impl.MemberServiceImpl;
++import com.library.strategy.StudentFineStrategy;
++import com.library.strategy.TeacherFineStrategy;
+ import com.library.util.DatabaseConnection;
+ import java.time.Clock;
+ import java.util.Scanner;
+@@ -27,13 +33,20 @@ public class Main {
+         DatabaseConnection db = new DatabaseConnection();
+         Clock clock = Clock.systemDefaultZone();
+ 
++        MemberFactory memberFactory = new MemberFactory()
++                .register("STUDENT", Student::new)
++                .register("TEACHER", Teacher::new);
++        FineStrategyFactory fineStrategies = new FineStrategyFactory()
++                .register("STUDENT", new StudentFineStrategy())
++                .register("TEACHER", new TeacherFineStrategy());
++
+         BookRepository bookRepository = new JdbcBookRepository(db);
+-        MemberRepository memberRepository = new JdbcMemberRepository(db);
++        MemberRepository memberRepository = new JdbcMemberRepository(db, memberFactory);
+         LoanRepository loanRepository = new JdbcLoanRepository(db);
+ 
+         BookService bookService = new BookServiceImpl(bookRepository);
+-        MemberService memberService = new MemberServiceImpl(memberRepository, clock);
+-        BorrowService borrowService = new BorrowServiceImpl(bookRepository, memberRepository, loanRepository, clock);
++        MemberService memberService = new MemberServiceImpl(memberRepository, memberFactory, clock);
++        BorrowService borrowService = new BorrowServiceImpl(bookRepository, memberRepository, loanRepository, fineStrategies, clock);
+ 
+         try (Scanner scanner = new Scanner(System.in)) {
+             ConsoleIO io = new ConsoleIO(scanner, System.out, System.console() == null);
+diff --git a/src/main/java/com/library/factory/FineStrategyFactory.java b/src/main/java/com/library/factory/FineStrategyFactory.java
+new file mode 100644
+index 0000000..7a80413
+--- /dev/null
++++ b/src/main/java/com/library/factory/FineStrategyFactory.java
+@@ -0,0 +1,24 @@
++package com.library.factory;
++
++import com.library.exception.InvalidInputException;
++import com.library.strategy.FineStrategy;
++import java.util.LinkedHashMap;
++import java.util.Map;
++
++/** Factory: finds the FineStrategy for a member type. New rules are added with {@link #register}. */
++public class FineStrategyFactory {
++    private final Map<String, FineStrategy> strategies = new LinkedHashMap<>();
++
++    public FineStrategyFactory register(String memberType, FineStrategy strategy) {
++        strategies.put(memberType.trim().toUpperCase(), strategy);
++        return this;
++    }
++
++    public FineStrategy forMemberType(String memberType) {
++        FineStrategy strategy = strategies.get(memberType == null ? "" : memberType.trim().toUpperCase());
++        if (strategy == null) {
++            throw new InvalidInputException("No fine rule for member type " + memberType);
++        }
++        return strategy;
++    }
++}
+diff --git a/src/main/java/com/library/factory/MemberFactory.java b/src/main/java/com/library/factory/MemberFactory.java
+new file mode 100644
+index 0000000..3662326
+--- /dev/null
++++ b/src/main/java/com/library/factory/MemberFactory.java
+@@ -0,0 +1,34 @@
++package com.library.factory;
++
++import com.library.domain.Member;
++import com.library.exception.InvalidInputException;
++import java.time.LocalDate;
++import java.util.LinkedHashMap;
++import java.util.Map;
++
++/**
++ * Factory: creates the right Member subclass from a type name.
++ * New member types are added with {@link #register}, so this class is not edited (Open/Closed).
++ */
++public class MemberFactory {
++    /** How to build one kind of member. */
++    @FunctionalInterface
++    public interface Creator {
++        Member create(int id, String name, String email, LocalDate joinedDate);
++    }
++
++    private final Map<String, Creator> creators = new LinkedHashMap<>();
++
++    public MemberFactory register(String type, Creator creator) {
++        creators.put(type.trim().toUpperCase(), creator);
++        return this;
++    }
++
++    public Member create(int id, String name, String email, String type, LocalDate joinedDate) {
++        Creator creator = creators.get(type == null ? "" : type.trim().toUpperCase());
++        if (creator == null) {
++            throw new InvalidInputException("Member type must be one of " + creators.keySet());
++        }
++        return creator.create(id, name, email, joinedDate);
++    }
++}
+diff --git a/src/main/java/com/library/factory/package-info.java b/src/main/java/com/library/factory/package-info.java
+index 1c5ac07..f8970ee 100644
+--- a/src/main/java/com/library/factory/package-info.java
++++ b/src/main/java/com/library/factory/package-info.java
+@@ -1,4 +1,4 @@
+ /**
+- * Factories that create Member / FineStrategy objects. Implemented in Task 05.
++ * Factories that create Member / FineStrategy objects (Task 05).
+  */
+ package com.library.factory;
+diff --git a/src/main/java/com/library/repository/jdbc/JdbcMemberRepository.java b/src/main/java/com/library/repository/jdbc/JdbcMemberRepository.java
+index 9a67881..bd45ab6 100644
+--- a/src/main/java/com/library/repository/jdbc/JdbcMemberRepository.java
++++ b/src/main/java/com/library/repository/jdbc/JdbcMemberRepository.java
+@@ -1,9 +1,9 @@
+ package com.library.repository.jdbc;
+ 
+ import com.library.domain.Member;
+-import com.library.domain.Student;
+-import com.library.domain.Teacher;
+ import com.library.exception.DataAccessException;
++import com.library.exception.InvalidInputException;
++import com.library.factory.MemberFactory;
+ import com.library.repository.MemberRepository;
+ import com.library.util.ConnectionProvider;
+ import java.sql.Connection;
+@@ -22,9 +22,11 @@ public class JdbcMemberRepository implements MemberRepository {
+     private static final String COLUMNS = "id, name, email, member_type, joined_date";
+ 
+     private final ConnectionProvider db;
++    private final MemberFactory memberFactory;
+ 
+-    public JdbcMemberRepository(ConnectionProvider db) {
++    public JdbcMemberRepository(ConnectionProvider db, MemberFactory memberFactory) {
+         this.db = db;
++        this.memberFactory = memberFactory;
+     }
+ 
+     @Override
+@@ -94,12 +96,12 @@ public class JdbcMemberRepository implements MemberRepository {
+                 rs.getString("member_type"), rs.getDate("joined_date").toLocalDate());
+     }
+ 
+-    /** Builds the right Member subclass from the database value. */
++    /** Builds the right Member subclass from the database value (via the factory). */
+     private Member create(int id, String name, String email, String type, LocalDate joinedDate) {
+-        return switch (type) {
+-            case "STUDENT" -> new Student(id, name, email, joinedDate);
+-            case "TEACHER" -> new Teacher(id, name, email, joinedDate);
+-            default -> throw new DataAccessException("Unknown member type in database: " + type, null);
+-        };
++        try {
++            return memberFactory.create(id, name, email, type, joinedDate);
++        } catch (InvalidInputException e) {
++            throw new DataAccessException("Unknown member type in database: " + type, e);
++        }
+     }
+ }
+diff --git a/src/main/java/com/library/service/impl/BorrowServiceImpl.java b/src/main/java/com/library/service/impl/BorrowServiceImpl.java
+index 918d030..0cb97f8 100644
+--- a/src/main/java/com/library/service/impl/BorrowServiceImpl.java
++++ b/src/main/java/com/library/service/impl/BorrowServiceImpl.java
+@@ -9,29 +9,28 @@ import com.library.exception.BorrowLimitExceededException;
+ import com.library.exception.LoanAlreadyReturnedException;
+ import com.library.exception.LoanNotFoundException;
+ import com.library.exception.MemberNotFoundException;
++import com.library.factory.FineStrategyFactory;
+ import com.library.repository.BookRepository;
+ import com.library.repository.LoanRepository;
+ import com.library.repository.MemberRepository;
+ import com.library.service.BorrowService;
+-import java.math.BigDecimal;
+ import java.time.Clock;
+ import java.time.LocalDate;
+ import java.util.List;
+ 
+ public class BorrowServiceImpl implements BorrowService {
+-    /** Fine per overdue day (VND). Task 05 replaces this constant with a Strategy per member type. */
+-    private static final BigDecimal FINE_PER_DAY = new BigDecimal("1000");
+-
+     private final BookRepository bookRepository;
+     private final MemberRepository memberRepository;
+     private final LoanRepository loanRepository;
++    private final FineStrategyFactory fineStrategies;
+     private final Clock clock;
+ 
+     public BorrowServiceImpl(BookRepository bookRepository, MemberRepository memberRepository,
+-                             LoanRepository loanRepository, Clock clock) {
++                             LoanRepository loanRepository, FineStrategyFactory fineStrategies, Clock clock) {
+         this.bookRepository = bookRepository;
+         this.memberRepository = memberRepository;
+         this.loanRepository = loanRepository;
++        this.fineStrategies = fineStrategies;
+         this.clock = clock;
+     }
+ 
+@@ -66,8 +65,10 @@ public class BorrowServiceImpl implements BorrowService {
+                     + loan.getReturnDate());
+         }
+         LocalDate today = LocalDate.now(clock);
++        Member member = memberRepository.findById(loan.getMemberId())
++                .orElseThrow(() -> new MemberNotFoundException("Member " + loan.getMemberId() + " not found"));
+         long daysLate = loan.daysOverdue(today);
+-        loan.markReturned(today, FINE_PER_DAY.multiply(BigDecimal.valueOf(daysLate)).setScale(2));
++        loan.markReturned(today, fineStrategies.forMemberType(member.getType()).calculate(daysLate));
+         loanRepository.saveReturn(loan);
+         return loan;
+     }
+diff --git a/src/main/java/com/library/service/impl/MemberServiceImpl.java b/src/main/java/com/library/service/impl/MemberServiceImpl.java
+index 701634a..adf81fc 100644
+--- a/src/main/java/com/library/service/impl/MemberServiceImpl.java
++++ b/src/main/java/com/library/service/impl/MemberServiceImpl.java
+@@ -1,8 +1,7 @@
+ package com.library.service.impl;
+ 
+ import com.library.domain.Member;
+-import com.library.domain.Student;
+-import com.library.domain.Teacher;
++import com.library.factory.MemberFactory;
+ import com.library.exception.InvalidInputException;
+ import com.library.repository.MemberRepository;
+ import com.library.service.MemberService;
+@@ -12,10 +11,12 @@ import java.util.List;
+ 
+ public class MemberServiceImpl implements MemberService {
+     private final MemberRepository memberRepository;
++    private final MemberFactory memberFactory;
+     private final Clock clock;
+ 
+-    public MemberServiceImpl(MemberRepository memberRepository, Clock clock) {
++    public MemberServiceImpl(MemberRepository memberRepository, MemberFactory memberFactory, Clock clock) {
+         this.memberRepository = memberRepository;
++        this.memberFactory = memberFactory;
+         this.clock = clock;
+     }
+ 
+@@ -31,12 +32,7 @@ public class MemberServiceImpl implements MemberService {
+             throw new InvalidInputException("Email " + email.trim() + " is already registered");
+         }
+         LocalDate today = LocalDate.now(clock);
+-        // Task 05 will move this switch into a MemberFactory.
+-        Member member = switch (type == null ? "" : type.trim().toUpperCase()) {
+-            case "STUDENT" -> new Student(0, name.trim(), email.trim(), today);
+-            case "TEACHER" -> new Teacher(0, name.trim(), email.trim(), today);
+-            default -> throw new InvalidInputException("Member type must be STUDENT or TEACHER");
+-        };
++        Member member = memberFactory.create(0, name.trim(), email.trim(), type, today);
+         return memberRepository.save(member);
+     }
+ 
+diff --git a/src/main/java/com/library/strategy/FineStrategy.java b/src/main/java/com/library/strategy/FineStrategy.java
+new file mode 100644
+index 0000000..715fff7
+--- /dev/null
++++ b/src/main/java/com/library/strategy/FineStrategy.java
+@@ -0,0 +1,9 @@
++package com.library.strategy;
++
++import java.math.BigDecimal;
++
++/** Strategy: how a fine is calculated for a book returned late. One implementation per fine rule. */
++public interface FineStrategy {
++    /** @param daysOverdue number of days late (0 or more); returns the fine in VND with 2 decimals. */
++    BigDecimal calculate(long daysOverdue);
++}
+diff --git a/src/main/java/com/library/strategy/PerDayFineStrategy.java b/src/main/java/com/library/strategy/PerDayFineStrategy.java
+new file mode 100644
+index 0000000..4dd072d
+--- /dev/null
++++ b/src/main/java/com/library/strategy/PerDayFineStrategy.java
+@@ -0,0 +1,20 @@
++package com.library.strategy;
++
++import java.math.BigDecimal;
++
++/** Fine = fixed amount per overdue day. Reused by member types that differ only by the rate. */
++public class PerDayFineStrategy implements FineStrategy {
++    private final BigDecimal ratePerDay;
++
++    public PerDayFineStrategy(BigDecimal ratePerDay) {
++        if (ratePerDay == null || ratePerDay.signum() < 0) {
++            throw new IllegalArgumentException("Rate per day must not be negative");
++        }
++        this.ratePerDay = ratePerDay;
++    }
++
++    @Override
++    public BigDecimal calculate(long daysOverdue) {
++        return ratePerDay.multiply(BigDecimal.valueOf(Math.max(0, daysOverdue))).setScale(2);
++    }
++}
+diff --git a/src/main/java/com/library/strategy/StudentFineStrategy.java b/src/main/java/com/library/strategy/StudentFineStrategy.java
+new file mode 100644
+index 0000000..bc62738
+--- /dev/null
++++ b/src/main/java/com/library/strategy/StudentFineStrategy.java
+@@ -0,0 +1,10 @@
++package com.library.strategy;
++
++import java.math.BigDecimal;
++
++/** Student rule: 1000 VND per overdue day. */
++public class StudentFineStrategy extends PerDayFineStrategy {
++    public StudentFineStrategy() {
++        super(new BigDecimal("1000"));
++    }
++}
+diff --git a/src/main/java/com/library/strategy/TeacherFineStrategy.java b/src/main/java/com/library/strategy/TeacherFineStrategy.java
+new file mode 100644
+index 0000000..a1aeba9
+--- /dev/null
++++ b/src/main/java/com/library/strategy/TeacherFineStrategy.java
+@@ -0,0 +1,10 @@
++package com.library.strategy;
++
++import java.math.BigDecimal;
++
++/** Teacher rule: 500 VND per overdue day (half of the student rate; a deliberate business rule). */
++public class TeacherFineStrategy extends PerDayFineStrategy {
++    public TeacherFineStrategy() {
++        super(new BigDecimal("500"));
++    }
++}
+diff --git a/src/main/java/com/library/strategy/package-info.java b/src/main/java/com/library/strategy/package-info.java
+index 43d13fd..773f94a 100644
+--- a/src/main/java/com/library/strategy/package-info.java
++++ b/src/main/java/com/library/strategy/package-info.java
+@@ -1,4 +1,4 @@
+ /**
+- * Fine calculation strategies (Strategy pattern). Implemented in Task 05.
++ * Fine calculation strategies (Strategy pattern, Task 05).
+  */
+ package com.library.strategy;

@@ -1,9 +1,9 @@
 package com.library.repository.jdbc;
 
 import com.library.domain.Member;
-import com.library.domain.Student;
-import com.library.domain.Teacher;
 import com.library.exception.DataAccessException;
+import com.library.exception.InvalidInputException;
+import com.library.factory.MemberFactory;
 import com.library.repository.MemberRepository;
 import com.library.util.ConnectionProvider;
 import java.sql.Connection;
@@ -22,9 +22,11 @@ public class JdbcMemberRepository implements MemberRepository {
     private static final String COLUMNS = "id, name, email, member_type, joined_date";
 
     private final ConnectionProvider db;
+    private final MemberFactory memberFactory;
 
-    public JdbcMemberRepository(ConnectionProvider db) {
+    public JdbcMemberRepository(ConnectionProvider db, MemberFactory memberFactory) {
         this.db = db;
+        this.memberFactory = memberFactory;
     }
 
     @Override
@@ -94,12 +96,12 @@ public class JdbcMemberRepository implements MemberRepository {
                 rs.getString("member_type"), rs.getDate("joined_date").toLocalDate());
     }
 
-    /** Builds the right Member subclass from the database value. */
+    /** Builds the right Member subclass from the database value (via the factory). */
     private Member create(int id, String name, String email, String type, LocalDate joinedDate) {
-        return switch (type) {
-            case "STUDENT" -> new Student(id, name, email, joinedDate);
-            case "TEACHER" -> new Teacher(id, name, email, joinedDate);
-            default -> throw new DataAccessException("Unknown member type in database: " + type, null);
-        };
+        try {
+            return memberFactory.create(id, name, email, type, joinedDate);
+        } catch (InvalidInputException e) {
+            throw new DataAccessException("Unknown member type in database: " + type, e);
+        }
     }
 }

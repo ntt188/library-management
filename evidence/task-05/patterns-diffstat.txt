@@ -1,0 +1,13 @@
+ src/main/java/com/library/Main.java                | 19 ++++++++++--
+ .../com/library/factory/FineStrategyFactory.java   | 24 +++++++++++++++
+ .../java/com/library/factory/MemberFactory.java    | 34 ++++++++++++++++++++++
+ .../java/com/library/factory/package-info.java     |  2 +-
+ .../repository/jdbc/JdbcMemberRepository.java      | 20 +++++++------
+ .../library/service/impl/BorrowServiceImpl.java    | 13 +++++----
+ .../library/service/impl/MemberServiceImpl.java    | 14 ++++-----
+ .../java/com/library/strategy/FineStrategy.java    |  9 ++++++
+ .../com/library/strategy/PerDayFineStrategy.java   | 20 +++++++++++++
+ .../com/library/strategy/StudentFineStrategy.java  | 10 +++++++
+ .../com/library/strategy/TeacherFineStrategy.java  | 10 +++++++
+ .../java/com/library/strategy/package-info.java    |  2 +-
+ 12 files changed, 148 insertions(+), 29 deletions(-)

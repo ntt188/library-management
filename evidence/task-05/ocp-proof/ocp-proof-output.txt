@@ -1,0 +1,9 @@
+== Existing rules, 14 days overdue ==
+STUDENT -> 14000.00 VND
+TEACHER -> 7000.00 VND
+== Add VISITOR: only new code, no existing class edited ==
+Member #99 Guest <guest@example.com> [VISITOR, max 1 books, 7 days]
+VISITOR 14 days overdue -> 28000.00 VND
+0 days overdue -> 0.00 VND
+== Unknown type is rejected ==
+InvalidInputException: Member type must be one of [STUDENT, TEACHER, VISITOR]
