@@ -1,19 +1,19 @@
 package com.library.app;
 
-import com.library.domain.Book;
 import com.library.domain.Loan;
 import com.library.domain.Member;
 import com.library.exception.LibraryException;
 import com.library.service.BookService;
 import com.library.service.BorrowService;
 import com.library.service.MemberService;
-import java.io.PrintStream;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Scanner;
 
-/** Console UI: reads input, calls services, prints results. Contains no business rules. */
+/**
+ * Menu: shows the options and dispatches to the matching action.
+ * Adding a menu entry means adding one line in the constructor; run() does not change (Open/Closed).
+ */
 public class ConsoleMenu {
     /** One menu entry: its label and the action to run. */
     private record Item(String label, Runnable action) { }
@@ -21,19 +21,15 @@ public class ConsoleMenu {
     private final BookService bookService;
     private final MemberService memberService;
     private final BorrowService borrowService;
-    private final Scanner in;
-    private final PrintStream out;
-    private final boolean echoInput;
+    private final ConsoleIO io;
     private final Map<Integer, Item> items = new LinkedHashMap<>();
 
     public ConsoleMenu(BookService bookService, MemberService memberService, BorrowService borrowService,
-                       Scanner in, PrintStream out, boolean echoInput) {
+                       ConsoleIO io) {
         this.bookService = bookService;
         this.memberService = memberService;
         this.borrowService = borrowService;
-        this.in = in;
-        this.out = out;
-        this.echoInput = echoInput;
+        this.io = io;
         items.put(1, new Item("List all books", this::listBooks));
         items.put(2, new Item("Search books by title", this::searchBooks));
         items.put(3, new Item("Add a book", this::addBook));
@@ -45,31 +41,31 @@ public class ConsoleMenu {
     }
 
     public void run() {
-        out.println("=== Library Management System ===");
+        io.println("=== Library Management System ===");
         while (true) {
             printMenu();
-            String line = readLine("Choose: ");
+            String line = io.readLine("Choose: ");
             if (line == null || line.trim().equals("0")) {
-                out.println("Goodbye!");
+                io.println("Goodbye!");
                 return;
             }
             Item item = parseChoice(line);
             if (item == null) {
-                out.println("Invalid choice, please enter a number from the menu.");
+                io.println("Invalid choice, please enter a number from the menu.");
                 continue;
             }
             try {
                 item.action().run();
             } catch (LibraryException e) {
-                out.println("Error: " + e.getMessage());
+                io.println("Error: " + e.getMessage());
             }
         }
     }
 
     private void printMenu() {
-        out.println();
-        items.forEach((key, item) -> out.println(key + ". " + item.label()));
-        out.println("0. Exit");
+        io.println("");
+        items.forEach((key, item) -> io.println(key + ". " + item.label()));
+        io.println("0. Exit");
     }
 
     private Item parseChoice(String line) {
@@ -85,15 +81,15 @@ public class ConsoleMenu {
     }
 
     private void searchBooks() {
-        printAll(bookService.searchByTitle(readLine("Title keyword: ")));
+        printAll(bookService.searchByTitle(io.readLine("Title keyword: ")));
     }
 
     private void addBook() {
-        String title = readLine("Title: ");
-        String isbn = readLine("ISBN: ");
-        int categoryId = readInt("Category id (1=Programming, 2=Database, 3=Software Engineering): ");
-        int copies = readInt("Number of copies: ");
-        out.println("Added: " + bookService.addBook(title, isbn, categoryId, copies));
+        String title = io.readLine("Title: ");
+        String isbn = io.readLine("ISBN: ");
+        int categoryId = io.readInt("Category id (1=Programming, 2=Database, 3=Software Engineering): ");
+        int copies = io.readInt("Number of copies: ");
+        io.println("Added: " + bookService.addBook(title, isbn, categoryId, copies));
     }
 
     private void listMembers() {
@@ -101,64 +97,39 @@ public class ConsoleMenu {
     }
 
     private void registerMember() {
-        String name = readLine("Name: ");
-        String email = readLine("Email: ");
-        String type = readLine("Type (STUDENT/TEACHER): ");
+        String name = io.readLine("Name: ");
+        String email = io.readLine("Email: ");
+        String type = io.readLine("Type (STUDENT/TEACHER): ");
         Member member = memberService.registerMember(name, email, type);
-        out.println("Registered: " + member);
+        io.println("Registered: " + member);
     }
 
     private void borrowBook() {
-        int memberId = readInt("Member id: ");
-        int bookId = readInt("Book id: ");
-        out.println("Borrowed: " + borrowService.borrowBook(memberId, bookId));
+        int memberId = io.readInt("Member id: ");
+        int bookId = io.readInt("Book id: ");
+        io.println("Borrowed: " + borrowService.borrowBook(memberId, bookId));
     }
 
     private void returnBook() {
-        Loan loan = borrowService.returnBook(readInt("Loan id: "));
-        out.println("Returned: " + loan);
+        Loan loan = borrowService.returnBook(io.readInt("Loan id: "));
+        io.println("Returned: " + loan);
         if (loan.getFineAmount().signum() > 0) {
-            out.println("Fine to pay: " + loan.getFineAmount().toPlainString() + " VND");
+            io.println("Fine to pay: " + loan.getFineAmount().toPlainString() + " VND");
         }
     }
 
     private void listOverdue() {
         List<Loan> overdue = borrowService.listOverdueLoans();
         if (overdue.isEmpty()) {
-            out.println("No overdue loans.");
+            io.println("No overdue loans.");
         }
         printAll(overdue);
     }
 
     private <T> void printAll(List<T> list) {
         if (list.isEmpty()) {
-            out.println("(nothing found)");
+            io.println("(nothing found)");
         }
-        list.forEach(item -> out.println("  " + item));
-    }
-
-    private String readLine(String prompt) {
-        out.print(prompt);
-        out.flush();
-        String line = in.hasNextLine() ? in.nextLine() : null;
-        if (echoInput && line != null) {
-            out.println(line); // input comes from a file/pipe: show it so the transcript is readable
-        }
-        return line;
-    }
-
-    /** Keeps asking until the user types a whole number. */
-    private int readInt(String prompt) {
-        while (true) {
-            String line = readLine(prompt);
-            if (line == null) {
-                throw new LibraryException("Input ended unexpectedly");
-            }
-            try {
-                return Integer.parseInt(line.trim());
-            } catch (NumberFormatException e) {
-                out.println("Please enter a whole number.");
-            }
-        }
+        list.forEach(item -> io.println("  " + item));
     }
 }

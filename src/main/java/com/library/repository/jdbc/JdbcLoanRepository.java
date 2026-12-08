@@ -4,7 +4,7 @@ import com.library.domain.Loan;
 import com.library.exception.BookNotAvailableException;
 import com.library.exception.DataAccessException;
 import com.library.repository.LoanRepository;
-import com.library.util.DatabaseConnection;
+import com.library.util.ConnectionProvider;
 import java.sql.Connection;
 import java.sql.Date;
 import java.sql.PreparedStatement;
@@ -21,9 +21,9 @@ public class JdbcLoanRepository implements LoanRepository {
     private static final String COLUMNS =
             "id, book_id, member_id, borrow_date, due_date, return_date, fine_amount";
 
-    private final DatabaseConnection db;
+    private final ConnectionProvider db;
 
-    public JdbcLoanRepository(DatabaseConnection db) {
+    public JdbcLoanRepository(ConnectionProvider db) {
         this.db = db;
     }
 

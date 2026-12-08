@@ -1,0 +1,4 @@
+## Behaviour comparison: Task 03 transcript (before) vs Task 04 transcript (after refactor)
+## Same input file: evidence/task-03/demo-input.txt, same seed data
+## diff before after  (no lines below = identical)
+IDENTICAL: 89 lines, no differences

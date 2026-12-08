@@ -1,0 +1,426 @@
+diff --git a/src/main/java/com/library/Main.java b/src/main/java/com/library/Main.java
+index e561480..594b659 100644
+--- a/src/main/java/com/library/Main.java
++++ b/src/main/java/com/library/Main.java
+@@ -1,5 +1,6 @@
+ package com.library;
+ 
++import com.library.app.ConsoleIO;
+ import com.library.app.ConsoleMenu;
+ import com.library.repository.BookRepository;
+ import com.library.repository.LoanRepository;
+@@ -35,8 +36,8 @@ public class Main {
+         BorrowService borrowService = new BorrowServiceImpl(bookRepository, memberRepository, loanRepository, clock);
+ 
+         try (Scanner scanner = new Scanner(System.in)) {
+-            new ConsoleMenu(bookService, memberService, borrowService, scanner, System.out,
+-                    System.console() == null).run();
++            ConsoleIO io = new ConsoleIO(scanner, System.out, System.console() == null);
++            new ConsoleMenu(bookService, memberService, borrowService, io).run();
+         }
+     }
+ }
+diff --git a/src/main/java/com/library/app/ConsoleIO.java b/src/main/java/com/library/app/ConsoleIO.java
+new file mode 100644
+index 0000000..5b144bf
+--- /dev/null
++++ b/src/main/java/com/library/app/ConsoleIO.java
+@@ -0,0 +1,51 @@
++package com.library.app;
++
++import com.library.exception.LibraryException;
++import java.io.PrintStream;
++import java.util.Scanner;
++
++/** Only job: talk to the console (prompt, read text, read a number, print). No menu or business logic. */
++public class ConsoleIO {
++    private final Scanner in;
++    private final PrintStream out;
++    private final boolean echoInput;
++
++    /**
++     * @param echoInput when input comes from a file/pipe, print what was "typed" so a transcript is readable
++     */
++    public ConsoleIO(Scanner in, PrintStream out, boolean echoInput) {
++        this.in = in;
++        this.out = out;
++        this.echoInput = echoInput;
++    }
++
++    public void println(String text) {
++        out.println(text);
++    }
++
++    /** Returns the typed line, or null when the input has ended. */
++    public String readLine(String prompt) {
++        out.print(prompt);
++        out.flush();
++        String line = in.hasNextLine() ? in.nextLine() : null;
++        if (echoInput && line != null) {
++            out.println(line);
++        }
++        return line;
++    }
++
++    /** Keeps asking until the user types a whole number. */
++    public int readInt(String prompt) {
++        while (true) {
++            String line = readLine(prompt);
++            if (line == null) {
++                throw new LibraryException("Input ended unexpectedly");
++            }
++            try {
++                return Integer.parseInt(line.trim());
++            } catch (NumberFormatException e) {
++                out.println("Please enter a whole number.");
++            }
++        }
++    }
++}
+diff --git a/src/main/java/com/library/app/ConsoleMenu.java b/src/main/java/com/library/app/ConsoleMenu.java
+index c583621..69376f8 100644
+--- a/src/main/java/com/library/app/ConsoleMenu.java
++++ b/src/main/java/com/library/app/ConsoleMenu.java
+@@ -1,19 +1,19 @@
+ package com.library.app;
+ 
+-import com.library.domain.Book;
+ import com.library.domain.Loan;
+ import com.library.domain.Member;
+ import com.library.exception.LibraryException;
+ import com.library.service.BookService;
+ import com.library.service.BorrowService;
+ import com.library.service.MemberService;
+-import java.io.PrintStream;
+ import java.util.LinkedHashMap;
+ import java.util.List;
+ import java.util.Map;
+-import java.util.Scanner;
+ 
+-/** Console UI: reads input, calls services, prints results. Contains no business rules. */
++/**
++ * Menu: shows the options and dispatches to the matching action.
++ * Adding a menu entry means adding one line in the constructor; run() does not change (Open/Closed).
++ */
+ public class ConsoleMenu {
+     /** One menu entry: its label and the action to run. */
+     private record Item(String label, Runnable action) { }
+@@ -21,19 +21,15 @@ public class ConsoleMenu {
+     private final BookService bookService;
+     private final MemberService memberService;
+     private final BorrowService borrowService;
+-    private final Scanner in;
+-    private final PrintStream out;
+-    private final boolean echoInput;
++    private final ConsoleIO io;
+     private final Map<Integer, Item> items = new LinkedHashMap<>();
+ 
+     public ConsoleMenu(BookService bookService, MemberService memberService, BorrowService borrowService,
+-                       Scanner in, PrintStream out, boolean echoInput) {
++                       ConsoleIO io) {
+         this.bookService = bookService;
+         this.memberService = memberService;
+         this.borrowService = borrowService;
+-        this.in = in;
+-        this.out = out;
+-        this.echoInput = echoInput;
++        this.io = io;
+         items.put(1, new Item("List all books", this::listBooks));
+         items.put(2, new Item("Search books by title", this::searchBooks));
+         items.put(3, new Item("Add a book", this::addBook));
+@@ -45,31 +41,31 @@ public class ConsoleMenu {
+     }
+ 
+     public void run() {
+-        out.println("=== Library Management System ===");
++        io.println("=== Library Management System ===");
+         while (true) {
+             printMenu();
+-            String line = readLine("Choose: ");
++            String line = io.readLine("Choose: ");
+             if (line == null || line.trim().equals("0")) {
+-                out.println("Goodbye!");
++                io.println("Goodbye!");
+                 return;
+             }
+             Item item = parseChoice(line);
+             if (item == null) {
+-                out.println("Invalid choice, please enter a number from the menu.");
++                io.println("Invalid choice, please enter a number from the menu.");
+                 continue;
+             }
+             try {
+                 item.action().run();
+             } catch (LibraryException e) {
+-                out.println("Error: " + e.getMessage());
++                io.println("Error: " + e.getMessage());
+             }
+         }
+     }
+ 
+     private void printMenu() {
+-        out.println();
+-        items.forEach((key, item) -> out.println(key + ". " + item.label()));
+-        out.println("0. Exit");
++        io.println("");
++        items.forEach((key, item) -> io.println(key + ". " + item.label()));
++        io.println("0. Exit");
+     }
+ 
+     private Item parseChoice(String line) {
+@@ -85,15 +81,15 @@ public class ConsoleMenu {
+     }
+ 
+     private void searchBooks() {
+-        printAll(bookService.searchByTitle(readLine("Title keyword: ")));
++        printAll(bookService.searchByTitle(io.readLine("Title keyword: ")));
+     }
+ 
+     private void addBook() {
+-        String title = readLine("Title: ");
+-        String isbn = readLine("ISBN: ");
+-        int categoryId = readInt("Category id (1=Programming, 2=Database, 3=Software Engineering): ");
+-        int copies = readInt("Number of copies: ");
+-        out.println("Added: " + bookService.addBook(title, isbn, categoryId, copies));
++        String title = io.readLine("Title: ");
++        String isbn = io.readLine("ISBN: ");
++        int categoryId = io.readInt("Category id (1=Programming, 2=Database, 3=Software Engineering): ");
++        int copies = io.readInt("Number of copies: ");
++        io.println("Added: " + bookService.addBook(title, isbn, categoryId, copies));
+     }
+ 
+     private void listMembers() {
+@@ -101,64 +97,39 @@ public class ConsoleMenu {
+     }
+ 
+     private void registerMember() {
+-        String name = readLine("Name: ");
+-        String email = readLine("Email: ");
+-        String type = readLine("Type (STUDENT/TEACHER): ");
++        String name = io.readLine("Name: ");
++        String email = io.readLine("Email: ");
++        String type = io.readLine("Type (STUDENT/TEACHER): ");
+         Member member = memberService.registerMember(name, email, type);
+-        out.println("Registered: " + member);
++        io.println("Registered: " + member);
+     }
+ 
+     private void borrowBook() {
+-        int memberId = readInt("Member id: ");
+-        int bookId = readInt("Book id: ");
+-        out.println("Borrowed: " + borrowService.borrowBook(memberId, bookId));
++        int memberId = io.readInt("Member id: ");
++        int bookId = io.readInt("Book id: ");
++        io.println("Borrowed: " + borrowService.borrowBook(memberId, bookId));
+     }
+ 
+     private void returnBook() {
+-        Loan loan = borrowService.returnBook(readInt("Loan id: "));
+-        out.println("Returned: " + loan);
++        Loan loan = borrowService.returnBook(io.readInt("Loan id: "));
++        io.println("Returned: " + loan);
+         if (loan.getFineAmount().signum() > 0) {
+-            out.println("Fine to pay: " + loan.getFineAmount().toPlainString() + " VND");
++            io.println("Fine to pay: " + loan.getFineAmount().toPlainString() + " VND");
+         }
+     }
+ 
+     private void listOverdue() {
+         List<Loan> overdue = borrowService.listOverdueLoans();
+         if (overdue.isEmpty()) {
+-            out.println("No overdue loans.");
++            io.println("No overdue loans.");
+         }
+         printAll(overdue);
+     }
+ 
+     private <T> void printAll(List<T> list) {
+         if (list.isEmpty()) {
+-            out.println("(nothing found)");
+-        }
+-        list.forEach(item -> out.println("  " + item));
+-    }
+-
+-    private String readLine(String prompt) {
+-        out.print(prompt);
+-        out.flush();
+-        String line = in.hasNextLine() ? in.nextLine() : null;
+-        if (echoInput && line != null) {
+-            out.println(line); // input comes from a file/pipe: show it so the transcript is readable
+-        }
+-        return line;
+-    }
+-
+-    /** Keeps asking until the user types a whole number. */
+-    private int readInt(String prompt) {
+-        while (true) {
+-            String line = readLine(prompt);
+-            if (line == null) {
+-                throw new LibraryException("Input ended unexpectedly");
+-            }
+-            try {
+-                return Integer.parseInt(line.trim());
+-            } catch (NumberFormatException e) {
+-                out.println("Please enter a whole number.");
+-            }
++            io.println("(nothing found)");
+         }
++        list.forEach(item -> io.println("  " + item));
+     }
+ }
+diff --git a/src/main/java/com/library/domain/Member.java b/src/main/java/com/library/domain/Member.java
+index e9db678..4a3c9cb 100644
+--- a/src/main/java/com/library/domain/Member.java
++++ b/src/main/java/com/library/domain/Member.java
+@@ -28,6 +28,16 @@ public abstract class Member {
+     /** Number of days from borrow date to due date. */
+     public abstract int getLoanDays();
+ 
++    /** True if a member who already has {@code activeLoans} books may not borrow another one. */
++    public boolean hasReachedLimit(int activeLoans) {
++        return activeLoans >= getMaxBooks();
++    }
++
++    /** Due date for a book borrowed on {@code borrowDate}. */
++    public LocalDate dueDateFrom(LocalDate borrowDate) {
++        return borrowDate.plusDays(getLoanDays());
++    }
++
+     public int getId() { return id; }
+     public String getName() { return name; }
+     public String getEmail() { return email; }
+diff --git a/src/main/java/com/library/repository/jdbc/JdbcBookRepository.java b/src/main/java/com/library/repository/jdbc/JdbcBookRepository.java
+index bbfe7b3..fc2e050 100644
+--- a/src/main/java/com/library/repository/jdbc/JdbcBookRepository.java
++++ b/src/main/java/com/library/repository/jdbc/JdbcBookRepository.java
+@@ -3,7 +3,7 @@ package com.library.repository.jdbc;
+ import com.library.domain.Book;
+ import com.library.exception.DataAccessException;
+ import com.library.repository.BookRepository;
+-import com.library.util.DatabaseConnection;
++import com.library.util.ConnectionProvider;
+ import java.sql.Connection;
+ import java.sql.PreparedStatement;
+ import java.sql.ResultSet;
+@@ -17,9 +17,9 @@ import java.util.Optional;
+ public class JdbcBookRepository implements BookRepository {
+     private static final String COLUMNS = "id, isbn, title, category_id, total_copies, available_copies";
+ 
+-    private final DatabaseConnection db;
++    private final ConnectionProvider db;
+ 
+-    public JdbcBookRepository(DatabaseConnection db) {
++    public JdbcBookRepository(ConnectionProvider db) {
+         this.db = db;
+     }
+ 
+diff --git a/src/main/java/com/library/repository/jdbc/JdbcLoanRepository.java b/src/main/java/com/library/repository/jdbc/JdbcLoanRepository.java
+index 0c991d0..b7ddfd8 100644
+--- a/src/main/java/com/library/repository/jdbc/JdbcLoanRepository.java
++++ b/src/main/java/com/library/repository/jdbc/JdbcLoanRepository.java
+@@ -4,7 +4,7 @@ import com.library.domain.Loan;
+ import com.library.exception.BookNotAvailableException;
+ import com.library.exception.DataAccessException;
+ import com.library.repository.LoanRepository;
+-import com.library.util.DatabaseConnection;
++import com.library.util.ConnectionProvider;
+ import java.sql.Connection;
+ import java.sql.Date;
+ import java.sql.PreparedStatement;
+@@ -21,9 +21,9 @@ public class JdbcLoanRepository implements LoanRepository {
+     private static final String COLUMNS =
+             "id, book_id, member_id, borrow_date, due_date, return_date, fine_amount";
+ 
+-    private final DatabaseConnection db;
++    private final ConnectionProvider db;
+ 
+-    public JdbcLoanRepository(DatabaseConnection db) {
++    public JdbcLoanRepository(ConnectionProvider db) {
+         this.db = db;
+     }
+ 
+diff --git a/src/main/java/com/library/repository/jdbc/JdbcMemberRepository.java b/src/main/java/com/library/repository/jdbc/JdbcMemberRepository.java
+index fcff264..9a67881 100644
+--- a/src/main/java/com/library/repository/jdbc/JdbcMemberRepository.java
++++ b/src/main/java/com/library/repository/jdbc/JdbcMemberRepository.java
+@@ -5,7 +5,7 @@ import com.library.domain.Student;
+ import com.library.domain.Teacher;
+ import com.library.exception.DataAccessException;
+ import com.library.repository.MemberRepository;
+-import com.library.util.DatabaseConnection;
++import com.library.util.ConnectionProvider;
+ import java.sql.Connection;
+ import java.sql.Date;
+ import java.sql.PreparedStatement;
+@@ -21,9 +21,9 @@ import java.util.Optional;
+ public class JdbcMemberRepository implements MemberRepository {
+     private static final String COLUMNS = "id, name, email, member_type, joined_date";
+ 
+-    private final DatabaseConnection db;
++    private final ConnectionProvider db;
+ 
+-    public JdbcMemberRepository(DatabaseConnection db) {
++    public JdbcMemberRepository(ConnectionProvider db) {
+         this.db = db;
+     }
+ 
+diff --git a/src/main/java/com/library/service/impl/BorrowServiceImpl.java b/src/main/java/com/library/service/impl/BorrowServiceImpl.java
+index 0e389f4..918d030 100644
+--- a/src/main/java/com/library/service/impl/BorrowServiceImpl.java
++++ b/src/main/java/com/library/service/impl/BorrowServiceImpl.java
+@@ -46,14 +46,14 @@ public class BorrowServiceImpl implements BorrowService {
+             throw new BookNotAvailableException("No copy of \"" + book.getTitle() + "\" is available");
+         }
+         List<Loan> activeLoans = loanRepository.findActiveByMemberId(memberId);
+-        if (activeLoans.size() >= member.getMaxBooks()) {
++        if (member.hasReachedLimit(activeLoans.size())) {
+             throw new BorrowLimitExceededException(member.getName() + " already borrows "
+                     + activeLoans.size() + " books (limit for " + member.getType() + " is "
+                     + member.getMaxBooks() + ")");
+         }
+ 
+         LocalDate today = LocalDate.now(clock);
+-        Loan loan = new Loan(0, bookId, memberId, today, today.plusDays(member.getLoanDays()));
++        Loan loan = new Loan(0, bookId, memberId, today, member.dueDateFrom(today));
+         return loanRepository.saveBorrow(loan);
+     }
+ 
+diff --git a/src/main/java/com/library/util/ConnectionProvider.java b/src/main/java/com/library/util/ConnectionProvider.java
+new file mode 100644
+index 0000000..58f09b0
+--- /dev/null
++++ b/src/main/java/com/library/util/ConnectionProvider.java
+@@ -0,0 +1,12 @@
++package com.library.util;
++
++import java.sql.Connection;
++
++/**
++ * Abstraction for "something that gives me a database connection".
++ * JDBC repositories depend on this interface (Dependency Inversion), so tests can supply
++ * a different database without changing repository code.
++ */
++public interface ConnectionProvider {
++    Connection getConnection();
++}
+diff --git a/src/main/java/com/library/util/DatabaseConnection.java b/src/main/java/com/library/util/DatabaseConnection.java
+index 6e3ca3e..7910293 100644
+--- a/src/main/java/com/library/util/DatabaseConnection.java
++++ b/src/main/java/com/library/util/DatabaseConnection.java
+@@ -9,7 +9,7 @@ import java.sql.SQLException;
+ import java.util.Properties;
+ 
+ /** Reads db.properties from the classpath and opens JDBC connections to MySQL. */
+-public class DatabaseConnection {
++public class DatabaseConnection implements ConnectionProvider {
+     private static final String CONFIG_FILE = "db.properties";
+ 
+     private final String url;
+@@ -32,6 +32,7 @@ public class DatabaseConnection {
+         this.password = props.getProperty("db.password");
+     }
+ 
++    @Override
+     public Connection getConnection() {
+         try {
+             return DriverManager.getConnection(url, username, password);

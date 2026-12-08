@@ -46,14 +46,14 @@ public class BorrowServiceImpl implements BorrowService {
             throw new BookNotAvailableException("No copy of \"" + book.getTitle() + "\" is available");
         }
         List<Loan> activeLoans = loanRepository.findActiveByMemberId(memberId);
-        if (activeLoans.size() >= member.getMaxBooks()) {
+        if (member.hasReachedLimit(activeLoans.size())) {
             throw new BorrowLimitExceededException(member.getName() + " already borrows "
                     + activeLoans.size() + " books (limit for " + member.getType() + " is "
                     + member.getMaxBooks() + ")");
         }
 
         LocalDate today = LocalDate.now(clock);
-        Loan loan = new Loan(0, bookId, memberId, today, today.plusDays(member.getLoanDays()));
+        Loan loan = new Loan(0, bookId, memberId, today, member.dueDateFrom(today));
         return loanRepository.saveBorrow(loan);
     }
 

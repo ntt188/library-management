@@ -12,7 +12,7 @@
 | 01 | Architecture & Package Structure | Software Design | COMPLETED (đã commit) | Pending |
 | 02 | Database Schema (MySQL) | Database Design | COMPLETED (đã commit) | Pending |
 | 03 | Core Business Logic | Java SE | COMPLETED (đã commit) | Pending |
-| 04 | SOLID Refactor | SOLID Principles | NOT STARTED | Pending |
+| 04 | SOLID Refactor | SOLID Principles | COMPLETED (đã commit) | Pending |
 | 05 | Design Patterns | Software Design Patterns | NOT STARTED | Pending |
 | 06 | Unit Testing | Java Testing | NOT STARTED | Pending |
 
@@ -178,7 +178,58 @@ Triển khai các nghiệp vụ chính của thư viện bằng Java: quản lý
 
 
 ## TASK 04: SOLID REFACTOR
-*(Chưa thực hiện)*
+
+#### 1. Original Requirement
+Tự xây dựng project thực hành bằng Java và áp dụng skill trong danh sách Phase 1; mỗi task ghi rõ skill, nội dung thực hiện, kết quả.
+
+#### 2. Skill Applied
+SOLID Principles (SRP, OCP, LSP, ISP, DIP).
+
+#### 3. Objective
+Rà soát code Task 03, refactor ở những chỗ thật sự vi phạm, và chỉ ra nguyên tắc SOLID nào được thể hiện ở đâu trong source code (không áp dụng máy móc).
+
+#### 4. Work Performed
+- Rà soát code theo 5 nguyên tắc, kết quả trong `docs/SOLID_REVIEW.md` (bảng nguyên tắc → file:dòng → trạng thái).
+- 3 refactor có chủ đích (không đổi hành vi):
+  1. **DIP:** thêm interface `ConnectionProvider`; 3 JDBC repository phụ thuộc interface này thay vì lớp cụ thể `DatabaseConnection`.
+  2. **SRP:** tách `ConsoleIO` (đọc/in/parse số) ra khỏi `ConsoleMenu` (chỉ điều phối menu).
+  3. **SRP / encapsulation:** chuyển luật "đã đạt giới hạn mượn" và "tính hạn trả" vào `Member` (`hasReachedLimit`, `dueDateFrom`); `BorrowServiceImpl` gọi các hàm này.
+- Chạy lại cùng bộ input demo của Task 03 trên cùng dữ liệu seed để so sánh hành vi trước/sau.
+
+#### 5. Implementation Details
+| Nguyên tắc | Trạng thái | Vị trí |
+|---|---|---|
+| SRP | Refactored | `app/ConsoleIO.java`, `app/ConsoleMenu.java`, `domain/Member.java:32,37`, `service/impl/BorrowServiceImpl.java:49,56` |
+| OCP | Đã đạt một phần | Menu (`ConsoleMenu.java:33`) và `Member` subclass đạt; **chưa đạt:** `switch` tạo member (`MemberServiceImpl.java:34`, `JdbcMemberRepository.java:99`) và hằng số phạt (`BorrowServiceImpl.java:23`), sẽ xử lý bằng Factory/Strategy ở Task 05 |
+| LSP | Đã đạt, chưa có test | `Member` → `Student`/`Teacher`; `BorrowServiceImpl` chỉ dùng kiểu `Member`. Test cho mọi lớp con làm ở Task 06 |
+| ISP | Đã đạt, không đổi | Interface nhỏ (2–5 method), client dùng hết method; không tách chỉ để minh họa |
+| DIP | Refactored + đã đạt | `util/ConnectionProvider.java`, JDBC repositories; service phụ thuộc repository interface; chỉ `Main` biết lớp cụ thể |
+
+#### 6. Results
+- Diff: 10 file thay đổi (+123 / −77 dòng), trong đó 2 file mới `ConsoleIO.java`, `ConnectionProvider.java`.
+- Cùng input + cùng seed: transcript trước và sau refactor **giống hệt** (89 dòng, không khác biệt).
+- `mvn compile` và `mvn test` (smoke test) thành công. Dependency rules không vi phạm.
+- Giới hạn: không có unit test chứng minh "hành vi không đổi", bằng chứng hiện là so sánh transcript demo; OCP mới đạt một phần cho đến Task 05; refactor nhỏ vì code Task 03 đã khá sạch.
+
+#### 7. Evidence
+- `evidence/task-04/01-refactor-diffstat.png`, `02-refactor-diff-member-rules.png`, `03-behaviour-unchanged.png`, `04-dependency-check.png` (render từ output thật của `git diff`, `diff`, `grep`).
+- Text: `refactor.diff`, `refactor-diffstat.txt`, `behaviour-comparison.txt`, `demo-transcript-after-refactor.txt`, `dependency-check.txt`.
+- Tài liệu: `docs/SOLID_REVIEW.md`.
+- Source: `app/ConsoleIO.java`, `app/ConsoleMenu.java`, `domain/Member.java`, `util/ConnectionProvider.java`, `util/DatabaseConnection.java`, `service/impl/BorrowServiceImpl.java`.
+
+#### 8. Requirement Verification
+| Yêu cầu | Kết quả |
+|---|---|
+| Skill được áp dụng, ghi rõ | SOLID Principles – Verified |
+| Nội dung thực hiện và kết quả | Mục 4, 5, 6 – Verified |
+| Evidence | Có – Verified |
+| Source code liên quan | Có – Verified |
+
+#### 9. Mentor Review
+- Review Status: Pending
+- Mentor Feedback: (chưa có)
+- Confirmation Status: Pending
+
 
 ## TASK 05: DESIGN PATTERNS
 *(Chưa thực hiện)*

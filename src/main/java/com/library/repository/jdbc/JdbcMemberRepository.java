@@ -5,7 +5,7 @@ import com.library.domain.Student;
 import com.library.domain.Teacher;
 import com.library.exception.DataAccessException;
 import com.library.repository.MemberRepository;
-import com.library.util.DatabaseConnection;
+import com.library.util.ConnectionProvider;
 import java.sql.Connection;
 import java.sql.Date;
 import java.sql.PreparedStatement;
@@ -21,9 +21,9 @@ import java.util.Optional;
 public class JdbcMemberRepository implements MemberRepository {
     private static final String COLUMNS = "id, name, email, member_type, joined_date";
 
-    private final DatabaseConnection db;
+    private final ConnectionProvider db;
 
-    public JdbcMemberRepository(DatabaseConnection db) {
+    public JdbcMemberRepository(ConnectionProvider db) {
         this.db = db;
     }
 

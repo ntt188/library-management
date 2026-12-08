@@ -3,7 +3,7 @@ package com.library.repository.jdbc;
 import com.library.domain.Book;
 import com.library.exception.DataAccessException;
 import com.library.repository.BookRepository;
-import com.library.util.DatabaseConnection;
+import com.library.util.ConnectionProvider;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -17,9 +17,9 @@ import java.util.Optional;
 public class JdbcBookRepository implements BookRepository {
     private static final String COLUMNS = "id, isbn, title, category_id, total_copies, available_copies";
 
-    private final DatabaseConnection db;
+    private final ConnectionProvider db;
 
-    public JdbcBookRepository(DatabaseConnection db) {
+    public JdbcBookRepository(ConnectionProvider db) {
         this.db = db;
     }
 

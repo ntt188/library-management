@@ -1,5 +1,6 @@
 package com.library;
 
+import com.library.app.ConsoleIO;
 import com.library.app.ConsoleMenu;
 import com.library.repository.BookRepository;
 import com.library.repository.LoanRepository;
@@ -35,8 +36,8 @@ public class Main {
         BorrowService borrowService = new BorrowServiceImpl(bookRepository, memberRepository, loanRepository, clock);
 
         try (Scanner scanner = new Scanner(System.in)) {
-            new ConsoleMenu(bookService, memberService, borrowService, scanner, System.out,
-                    System.console() == null).run();
+            ConsoleIO io = new ConsoleIO(scanner, System.out, System.console() == null);
+            new ConsoleMenu(bookService, memberService, borrowService, io).run();
         }
     }
 }

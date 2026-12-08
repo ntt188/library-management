@@ -1,0 +1,89 @@
+=== Library Management System ===
+Choose: 1
+  Book #1 "Effective Java" (ISBN 9780134685991) - 2/3 available
+  Book #2 "Clean Code" (ISBN 9780132350884) - 1/2 available
+  Book #3 "Design Patterns" (ISBN 9780201633610) - 2/2 available
+  Book #4 "Patterns of Enterprise Application Architecture" (ISBN 9780321127426) - 1/1 available
+Choose: 2
+Title keyword: Pattern
+  Book #3 "Design Patterns" (ISBN 9780201633610) - 2/2 available
+  Book #4 "Patterns of Enterprise Application Architecture" (ISBN 9780321127426) - 1/1 available
+Choose: 5
+Name: Pham Thi D
+Email: d.pham@example.com
+Type (STUDENT/TEACHER): STUDENT
+Registered: Member #4 Pham Thi D <d.pham@example.com> [STUDENT, max 3 books, 14 days]
+Choose: 6
+Member id: 4
+Book id: 3
+Borrowed: Loan #5 book=3 member=4 borrowed=2026-12-08 due=2026-12-22 returned=- fine=0
+Choose: 6
+Member id: 4
+Book id: 4
+Borrowed: Loan #6 book=4 member=4 borrowed=2026-12-08 due=2026-12-22 returned=- fine=0
+Choose: 6
+Member id: 3
+Book id: 4
+Error: No copy of "Patterns of Enterprise Application Architecture" is available
+Choose: 6
+Member id: 4
+Book id: 1
+Borrowed: Loan #7 book=1 member=4 borrowed=2026-12-08 due=2026-12-22 returned=- fine=0
+Choose: 6
+Member id: 4
+Book id: 2
+Error: Pham Thi D already borrows 3 books (limit for STUDENT is 3)
+Choose: 6
+Member id: 999
+Book id: 1
+Error: Member 999 not found
+Choose: 8
+  Loan #4 book=2 member=1 borrowed=2026-11-10 due=2026-11-24 returned=- fine=0.00
+Choose: 7
+Loan id: 4
+Returned: Loan #4 book=2 member=1 borrowed=2026-11-10 due=2026-11-24 returned=2026-12-08 fine=14000.00
+Fine to pay: 14000.00 VND
+Choose: 7
+Loan id: 4
+Error: Loan 4 was already returned on 2026-12-08
+Choose: 7
+Loan id: 999
+Error: Loan 999 not found
+Choose: 3
+Title: Refactoring
+ISBN: 9780134757599
+Category id (1=Programming, 2=Database, 3=Software Engineering): 3
+Number of copies: 2
+Added: Book #5 "Refactoring" (ISBN 9780134757599) - 2/2 available
+Choose: 3
+Title: Duplicate Book
+ISBN: 9780134757599
+Category id (1=Programming, 2=Database, 3=Software Engineering): 3
+Number of copies: 1
+Error: A book with ISBN 9780134757599 already exists
+Choose: 5
+Name: Someone
+Email: d.pham@example.com
+Type (STUDENT/TEACHER): TEACHER
+Error: Email d.pham@example.com is already registered
+Choose: 5
+Name: Bad Type
+Email: x@example.com
+Type (STUDENT/TEACHER): ALIEN
+Error: Member type must be STUDENT or TEACHER
+Choose: abc
+Invalid choice, please enter a number from the menu.
+Choose: 6
+Member id: x
+Please enter a whole number.
+Member id: 4
+Book id: 1
+Error: Pham Thi D already borrows 3 books (limit for STUDENT is 3)
+Choose: 1
+  Book #1 "Effective Java" (ISBN 9780134685991) - 1/3 available
+  Book #2 "Clean Code" (ISBN 9780132350884) - 2/2 available
+  Book #3 "Design Patterns" (ISBN 9780201633610) - 1/2 available
+  Book #4 "Patterns of Enterprise Application Architecture" (ISBN 9780321127426) - 0/1 available
+  Book #5 "Refactoring" (ISBN 9780134757599) - 2/2 available
+Choose: 0
+Goodbye!

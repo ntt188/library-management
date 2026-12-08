@@ -1,0 +1,13 @@
+## Dependency rules recheck after Task 04 (2026-12-08 19:42)
+## Rule 1: domain imports no project package (expect none)
+(none)
+## Rule 2: service/app import no repository.jdbc (expect none)
+(none)
+## Rule 3: no java.sql in service/app/domain (expect none)
+(none)
+## DIP: concrete DatabaseConnection used outside util and Main (expect none)
+(none)
+## DIP: repositories depend on ConnectionProvider
+src/main/java/com/library/repository/jdbc/JdbcLoanRepository.java:24:    private final ConnectionProvider db;
+src/main/java/com/library/repository/jdbc/JdbcBookRepository.java:20:    private final ConnectionProvider db;
+src/main/java/com/library/repository/jdbc/JdbcMemberRepository.java:24:    private final ConnectionProvider db;

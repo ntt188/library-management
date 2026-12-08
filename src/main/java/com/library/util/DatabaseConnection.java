@@ -9,7 +9,7 @@ import java.sql.SQLException;
 import java.util.Properties;
 
 /** Reads db.properties from the classpath and opens JDBC connections to MySQL. */
-public class DatabaseConnection {
+public class DatabaseConnection implements ConnectionProvider {
     private static final String CONFIG_FILE = "db.properties";
 
     private final String url;
@@ -32,6 +32,7 @@ public class DatabaseConnection {
         this.password = props.getProperty("db.password");
     }
 
+    @Override
     public Connection getConnection() {
         try {
             return DriverManager.getConnection(url, username, password);

@@ -28,6 +28,16 @@ public abstract class Member {
     /** Number of days from borrow date to due date. */
     public abstract int getLoanDays();
 
+    /** True if a member who already has {@code activeLoans} books may not borrow another one. */
+    public boolean hasReachedLimit(int activeLoans) {
+        return activeLoans >= getMaxBooks();
+    }
+
+    /** Due date for a book borrowed on {@code borrowDate}. */
+    public LocalDate dueDateFrom(LocalDate borrowDate) {
+        return borrowDate.plusDays(getLoanDays());
+    }
+
     public int getId() { return id; }
     public String getName() { return name; }
     public String getEmail() { return email; }

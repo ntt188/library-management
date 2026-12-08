@@ -1,0 +1,11 @@
+ src/main/java/com/library/Main.java                |  5 +-
+ src/main/java/com/library/app/ConsoleIO.java       | 51 ++++++++++++
+ src/main/java/com/library/app/ConsoleMenu.java     | 97 ++++++++--------------
+ src/main/java/com/library/domain/Member.java       | 10 +++
+ .../repository/jdbc/JdbcBookRepository.java        |  6 +-
+ .../repository/jdbc/JdbcLoanRepository.java        |  6 +-
+ .../repository/jdbc/JdbcMemberRepository.java      |  6 +-
+ .../library/service/impl/BorrowServiceImpl.java    |  4 +-
+ .../java/com/library/util/ConnectionProvider.java  | 12 +++
+ .../java/com/library/util/DatabaseConnection.java  |  3 +-
+ 10 files changed, 123 insertions(+), 77 deletions(-)
