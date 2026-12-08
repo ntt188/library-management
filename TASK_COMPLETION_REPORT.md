@@ -14,7 +14,7 @@
 | 03 | Core Business Logic | Java SE | COMPLETED (đã commit) | Pending |
 | 04 | SOLID Refactor | SOLID Principles | COMPLETED (đã commit) | Pending |
 | 05 | Design Patterns | Software Design Patterns | COMPLETED (đã commit) | Pending |
-| 06 | Unit Testing | Java Testing | NOT STARTED | Pending |
+| 06 | Unit Testing | Java Testing | COMPLETED (đã commit) | Pending |
 
 ---
 
@@ -285,7 +285,56 @@ Xử lý phần OCP còn thiếu từ Task 04: bỏ hằng số phạt và hai k
 - Confirmation Status: Pending
 
 ## TASK 06: UNIT TESTING
-*(Chưa thực hiện)*
+
+#### 1. Original Requirement
+Mỗi task có skill rõ ràng, nội dung thực hiện, kết quả, evidence và source code. Skill của task này: Java Testing.
+
+#### 2. Skill Applied
+Java Testing (JUnit 5).
+
+#### 3. Objective
+Có unit test tự động cho logic nghiệp vụ, gồm trường hợp đúng và sai, chạy được không cần MySQL, và chứng minh LSP cho mọi lớp con của `Member`.
+
+#### 4. Work Performed
+- Xóa `SmokeTest`, viết 8 class test (69 test) trong `src/test/java/com/library/`.
+- Repository giả trong bộ nhớ (`support/FakeRepositories.java`) và `Clock.fixed(2026-12-08)` để test lặp lại được; không dùng Mockito.
+- Test LSP tham số hóa trên mọi lớp con `Member`; test phạt Teacher 500 VND/ngày (phần còn thiếu từ Task 05).
+- Kiểm tra "test có ý nghĩa không" bằng cách cố ý phá code 3 lần rồi khôi phục.
+
+#### 5. Implementation Details
+| Test class | Số test | Nội dung |
+|---|---|---|
+| `domain/MemberTest` | 11 | LSP cho Student/Teacher, giới hạn, hạn trả |
+| `domain/BookTest`, `LoanTest` | 6 + 8 | validation, quá hạn, trả sách |
+| `strategy/FineStrategyTest` | 9 | phạt Student/Teacher, biên 0 ngày |
+| `factory/FactoryTest` | 5 | tạo đúng lớp, loại không hợp lệ |
+| `service/BorrowServiceTest` | 13 | mượn/trả, giới hạn 3/5, hết sách, phạt, danh sách quá hạn |
+| `service/MemberServiceTest`, `BookServiceTest` | 10 + 7 | validate đầu vào, trùng email/ISBN, tìm kiếm |
+
+#### 6. Results
+- `mvn test`: **69 test, 0 failure, 0 error** (BUILD SUCCESS).
+- Mutation thủ công: phá `hasReachedLimit` (4 test fail), đổi mức phạt Teacher (4 fail), bỏ loanDays khỏi hạn trả (5 fail); sau khi khôi phục, 69/69 pass.
+- Một lỗi trong chính test setup được sửa khi viết test (loan quá hạn dựng sẵn không trừ tồn kho làm fake vi phạm ràng buộc `available <= total`); đây là lỗi của test, không phải của code chính.
+- **Giới hạn:** không test JDBC/SQL, transaction, đồng thời, `ConsoleMenu` và `Main` (chỉ kiểm bằng demo Task 03–05); fake repository không phải database thật; chưa đo coverage (không cấu hình JaCoCo); mutation check làm thủ công 3 lần, không dùng công cụ như PIT.
+
+#### 7. Evidence
+- `evidence/task-06/01-mvn-test-all-pass.png`, `02-test-inventory.png`, `03-mutation-check.png`, `04-lsp-test-code.png` (render từ output/source thật, không phải ảnh IDE).
+- Text: `mvn-test-output.txt`, `test-summary.txt`, `test-inventory.txt`, `mutation-check.txt`.
+- Tài liệu: `docs/TESTING.md`.
+- Source: `src/test/java/com/library/**`.
+
+#### 8. Requirement Verification
+| Yêu cầu | Kết quả |
+|---|---|
+| Skill được áp dụng, ghi rõ | Java Testing – Verified |
+| Nội dung thực hiện và kết quả | Mục 4, 5, 6 – Verified |
+| Evidence | Có – Verified |
+| Source code liên quan | Có – Verified |
+
+#### 9. Mentor Review
+- Review Status: Pending
+- Mentor Feedback: (chưa có)
+- Confirmation Status: Pending
 
 ---
 

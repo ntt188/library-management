@@ -1,0 +1,30 @@
+## Mutation check: break production code on purpose, tests must FAIL, then restore
+
+### Mutation 1: hasReachedLimit '>=' -> '>' (off-by-one)
+[ERROR]   MemberTest.lsp_limitIsReachedExactlyAtMaxBooks:34 expected: <true> but was: <false>
+[ERROR]   MemberTest.lsp_limitIsReachedExactlyAtMaxBooks:34 expected: <true> but was: <false>
+[ERROR]   BorrowServiceTest.borrow_studentFourthBook_rejectedAtLimit:106 Expected com.library.exception.BorrowLimitExceededException to be thrown, but nothing was thrown.
+[ERROR]   BorrowServiceTest.borrow_teacherFourthBook_allowed_sixthRejected:116 Expected com.library.exception.BorrowLimitExceededException to be thrown, but nothing was thrown.
+[ERROR] Tests run: 69, Failures: 4, Errors: 0, Skipped: 0
+[INFO] BUILD FAILURE
+
+### Mutation 2: Teacher rate 500 -> 1000
+[ERROR]   FactoryTest.fineFactory_returnsStrategyPerType:49 expected: <500.00> but was: <1000.00>
+[ERROR]   BorrowServiceTest.return_teacherFourteenDaysLate_fine7000:138 expected: <7000.00> but was: <14000.00>
+[ERROR]   FineStrategyTest.teacher_500PerDay:21 expected: <500.00> but was: <1000.00>
+[ERROR]   FineStrategyTest.teacher_500PerDay:21 expected: <7000.00> but was: <14000.00>
+[ERROR] Tests run: 69, Failures: 4, Errors: 0, Skipped: 0
+[INFO] BUILD FAILURE
+
+### Mutation 3: due date uses borrow date (ignores loan days)
+[ERROR]   MemberTest.dueDate_crossesMonthAndYearBoundary:72 expected: <2027-01-07> but was: <2026-12-24>
+[ERROR]   MemberTest.lsp_dueDateIsBorrowDatePlusLoanDays:42 expected: <2026-12-22> but was: <2026-12-08>
+[ERROR]   MemberTest.lsp_dueDateIsBorrowDatePlusLoanDays:42 expected: <2027-01-07> but was: <2026-12-08>
+[ERROR]   BorrowServiceTest.borrow_student_setsFourteenDayDueDateAndDecreasesStock:73 expected: <2026-12-22> but was: <2026-12-08>
+[ERROR]   BorrowServiceTest.borrow_teacher_setsThirtyDayDueDate:79 expected: <2027-01-07> but was: <2026-12-08>
+[ERROR] Tests run: 69, Failures: 5, Errors: 0, Skipped: 0
+[INFO] BUILD FAILURE
+
+### Restored; final run
+[INFO] Tests run: 69, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
