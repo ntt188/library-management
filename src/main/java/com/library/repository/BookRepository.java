@@ -6,9 +6,10 @@ import java.util.Optional;
 
 /** Data access contract for Book. */
 public interface BookRepository {
+    /** Inserts a new book and returns it with the generated id. */
     Book save(Book book);
     Optional<Book> findById(int id);
     List<Book> findAll();
     List<Book> findByTitleContaining(String keyword);
-    void update(Book book);
+    boolean existsByIsbn(String isbn);
 }

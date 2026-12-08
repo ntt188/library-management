@@ -9,9 +9,9 @@
 
 | Task | Name | Skill | Status | Mentor Confirmation |
 |---|---|---|---|---|
-| 01 | Architecture & Package Structure | Software Design | REVIEW (chờ xác nhận) | Pending |
-| 02 | Database Schema (MySQL) | Database Design | REVIEW (chờ xác nhận) | Pending |
-| 03 | Core Business Logic | Java SE | NOT STARTED | Pending |
+| 01 | Architecture & Package Structure | Software Design | COMPLETED (đã commit) | Pending |
+| 02 | Database Schema (MySQL) | Database Design | COMPLETED (đã commit) | Pending |
+| 03 | Core Business Logic | Java SE | COMPLETED (đã commit) | Pending |
 | 04 | SOLID Refactor | SOLID Principles | NOT STARTED | Pending |
 | 05 | Design Patterns | Software Design Patterns | NOT STARTED | Pending |
 | 06 | Unit Testing | Java Testing | NOT STARTED | Pending |
@@ -121,7 +121,61 @@ Thiết kế và triển khai database MySQL cho hệ thống thư viện, có r
 
 
 ## TASK 03: CORE BUSINESS LOGIC
-*(Chưa thực hiện)*
+
+#### 1. Original Requirement
+Tự xây dựng project thực hành bằng Java và áp dụng skill trong danh sách Phase 1; mỗi task ghi rõ skill, nội dung thực hiện, kết quả.
+
+#### 2. Skill Applied
+Java SE (OOP: encapsulation, inheritance, polymorphism, abstraction; Collections; Exception Handling; JDBC; `java.time`).
+
+#### 3. Objective
+Triển khai các nghiệp vụ chính của thư viện bằng Java: quản lý sách, thành viên, mượn/trả sách, tính phạt trễ hạn, tương tác với MySQL qua JDBC, có console menu chạy được.
+
+#### 4. Work Performed
+- Viết domain: `Member` (abstract) với `Student`/`Teacher`, `Book`, `Loan`.
+- Viết 9 custom exception kế thừa `LibraryException`.
+- Viết `DatabaseConnection` và 3 repository JDBC dùng `PreparedStatement`, try-with-resources.
+- Viết 3 service implementation và `ConsoleMenu`, wiring trong `Main`.
+- Chạy kịch bản demo (input từ file) trên MySQL thật, kiểm tra dữ liệu sau demo.
+
+#### 5. Implementation Details
+- **Encapsulation:** field private, `Book` và `Loan` validate dữ liệu trong constructor.
+- **Inheritance / Polymorphism / Abstraction:** `Member` có các hàm abstract `getMaxBooks()`, `getLoanDays()`; `Student` (3 sách, 14 ngày) và `Teacher` (5 sách, 30 ngày). `BorrowServiceImpl` dùng `member.getMaxBooks()` mà không kiểm tra loại member.
+- **Collections:** `List` cho kết quả truy vấn, `Optional` cho tìm theo id, `LinkedHashMap<Integer, Item>` cho menu.
+- **Exception Handling:** exception nghiệp vụ (`BookNotAvailableException`, `BorrowLimitExceededException`, `LoanAlreadyReturnedException`, `InvalidInputException`...) và `DataAccessException` bọc `SQLException`; `ConsoleMenu` bắt `LibraryException` để in lỗi thân thiện.
+- **JDBC:** `saveBorrow`/`saveReturn` chạy trong transaction (commit/rollback); câu lệnh `UPDATE ... WHERE available_copies > 0` chống hai người mượn bản cuối cùng cùng lúc.
+- **Tiền phạt:** 1000 VND/ngày trễ, dùng `BigDecimal`. Đây là hằng số tạm thời trong `BorrowServiceImpl`; Task 05 sẽ thay bằng Strategy.
+- **Có chủ đích để lại cho Task 05:** switch tạo `Student`/`Teacher` trong `MemberServiceImpl` và `JdbcMemberRepository` sẽ chuyển thành Factory.
+- **Giới hạn đã biết:** chưa quản lý tác giả/category từ Java (nhập `categoryId` bằng số); chưa có unit test (Task 06).
+- Thay đổi so với Task 01 được ghi trong `docs/ARCHITECTURE.md` mục 6 (Main chuyển sang root package, `service.impl`, `saveBorrow`/`saveReturn`).
+
+#### 6. Results
+- `mvn compile` thành công; `mvn exec:java` chạy console app kết nối MySQL.
+- Kịch bản demo (xem `evidence/task-03/demo-transcript.txt`): liệt kê và tìm sách; đăng ký member; mượn 3 sách thành công; liệt kê loan quá hạn; trả sách trễ 14 ngày → phạt 14000.00 VND; thêm sách.
+- Các lỗi nghiệp vụ được xử lý, không crash: sách hết bản, vượt giới hạn mượn (3 sách cho Student), member/loan không tồn tại, trả sách hai lần, ISBN trùng, email trùng, loại member sai, lựa chọn menu sai, nhập chữ thay vì số.
+- Kiểm tra DB sau demo: `available_copies = total_copies − số loan đang mượn` đúng với cả 5 sách.
+- Chưa kiểm tra: kiểm thử tự động (Task 06); tình huống đồng thời thật sự (hai người mượn cùng lúc) chưa được chạy thử.
+
+#### 7. Evidence
+- `evidence/task-03/01-demo-browse-register-borrow.png`, `02-demo-return-errors.png`: render từ output thật của lần chạy demo.
+- `evidence/task-03/03-db-consistency.png`: kết quả `consistency-check.sql` sau demo.
+- `evidence/task-03/04-dependency-check.png`: kiểm tra lại dependency rules (không vi phạm; JDBC chỉ nằm trong `repository.jdbc` và `util`).
+- Text: `demo-input.txt`, `demo-output.txt`, `demo-transcript.txt`, `consistency-output.txt`, `dependency-check.txt`.
+- Source: `domain/Member.java`, `domain/Student.java`, `domain/Teacher.java`, `domain/Loan.java`, `service/impl/BorrowServiceImpl.java`, `repository/jdbc/JdbcLoanRepository.java`, `app/ConsoleMenu.java`, `Main.java`, `exception/*`.
+
+#### 8. Requirement Verification
+| Yêu cầu | Kết quả |
+|---|---|
+| Skill được áp dụng, ghi rõ | Java SE – Verified |
+| Nội dung thực hiện và kết quả | Mục 4, 5, 6 – Verified |
+| Evidence | Có – Verified |
+| Source code liên quan | Có – Verified |
+
+#### 9. Mentor Review
+- Review Status: Pending
+- Mentor Feedback: (chưa có)
+- Confirmation Status: Pending
+
 
 ## TASK 04: SOLID REFACTOR
 *(Chưa thực hiện)*

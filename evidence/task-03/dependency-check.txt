@@ -1,0 +1,27 @@
+## Dependency rules recheck after Task 03 (2026-12-08 14:50)
+
+## Rule 1: domain must not import other project packages (expect no lines)
+(none)
+
+## Rule 2: service/app must not import repository.jdbc (expect no lines)
+(none)
+
+## Rule 3: no JDBC in service/app/domain (expect no lines)
+(none)
+
+## Rule 3b: no System.out in service/domain (expect no lines)
+(none)
+
+## Rule 4: SQL only in repository.jdbc (files containing SELECT/INSERT/UPDATE strings)
+src/main/java/com/library/repository/jdbc/JdbcBookRepository.java
+src/main/java/com/library/repository/jdbc/JdbcLoanRepository.java
+src/main/java/com/library/repository/jdbc/JdbcMemberRepository.java
+
+## Where JDBC classes are imported (expect only repository.jdbc and util)
+src/main/java/com/library/repository/jdbc/JdbcBookRepository.java
+src/main/java/com/library/repository/jdbc/JdbcLoanRepository.java
+src/main/java/com/library/repository/jdbc/JdbcMemberRepository.java
+src/main/java/com/library/util/DatabaseConnection.java
+
+## Source file count
+      38

@@ -5,6 +5,7 @@ import java.util.List;
 
 /** Business operations on members. */
 public interface MemberService {
-    Member registerMember(String name, String email);
+    /** @param type "STUDENT" or "TEACHER" (case-insensitive) */
+    Member registerMember(String name, String email, String type);
     List<Member> listAll();
 }

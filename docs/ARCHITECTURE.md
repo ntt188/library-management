@@ -27,8 +27,9 @@ Supporting packages: strategy, factory (Task 05), exception (Task 03), util (DB 
 
 | Package | Responsibility | May depend on |
 |---|---|---|
-| `app` | Console menu, input/output | `service`, `domain` |
-| `service` | Business rules and workflows | `domain`, `repository` (interfaces), `exception`, `strategy` |
+| `Main` (root package) | Composition root: creates and wires all objects | everything |
+| `app` | Console menu, input/output | `service` (interfaces), `domain`, `exception` |
+| `service` | Service interfaces; `service.impl` holds the implementations with business rules | `domain`, `repository` (interfaces), `exception`, `strategy` |
 | `domain` | Entities | nothing in this project |
 | `repository` | Interfaces for data access | `domain` |
 | `repository.jdbc` | JDBC/SQL implementations | `repository`, `domain`, `util` |
@@ -38,7 +39,7 @@ Supporting packages: strategy, factory (Task 05), exception (Task 03), util (DB 
 
 ## 3. Dependency rules (checked in Task 01)
 1. `domain` imports nothing from other project packages.
-2. `service` and `app` never import `repository.jdbc` (no SQL outside the JDBC package).
+2. `service` and `app` never import `repository.jdbc` (no SQL outside the JDBC package). Only `Main` (composition root) knows the JDBC classes.
 3. `app` contains no business rules; `service` contains no SQL or `System.out`.
 4. Dependencies point one way: `app → service → repository (interface) ← repository.jdbc`.
 
@@ -57,3 +58,10 @@ Rule 2 and the interface-based design let us swap the database or fake the repos
 - **Repository interfaces:** keeps the service layer independent of MySQL; also makes unit testing (Task 06) possible.
 - **No DTO/Controller/Spring layers:** unnecessary for a console MVP.
 - **Domain classes are skeletons:** `Book`, `Member`, `Loan` only hold data now; richer behaviour (inheritance, rules) comes in Task 03.
+
+## 6. Changes made in Task 03 (after Task 01)
+- `Main` moved from `app` to the root package `com.library` so that rule 2 stays true for `app`.
+- Service implementations placed in `service.impl`; interfaces stay in `service`.
+- `BookService.addBook` now takes `categoryId`; `MemberService.registerMember` takes a member `type`.
+- `LoanRepository` replaced `save/update` with `saveBorrow` and `saveReturn`: each inserts/updates the loan **and** changes `book.available_copies` in one database transaction, so stock and loans cannot get out of sync.
+- `Clock` is injected into services so dates can be controlled in tests (Task 06).
