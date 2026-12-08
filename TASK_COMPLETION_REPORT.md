@@ -338,4 +338,28 @@ Có unit test tự động cho logic nghiệp vụ, gồm trường hợp đúng
 
 ---
 
+## FINAL REQUIREMENT VERIFICATION
+
+Kiểm tra ngày 2026-12-08, output trong `evidence/final-check.txt`. Cột "Kết quả" chỉ ghi Verified khi có bằng chứng kiểm được; phần phụ thuộc Mentor ghi rõ là chưa có.
+
+| # | Yêu cầu của bài Mock | Kết quả | Bằng chứng / ghi chú |
+|---|---|---|---|
+| 1 | Tự xây dựng một project Java thực tế | Verified | Library Management System, 55 file Java (gồm test), chạy được trên MySQL |
+| 2 | Tối thiểu 5 task (mục tiêu 6) | Verified | 6 task, mục Summary và 6 section đầy đủ |
+| 3 | Tối thiểu 5 skill khác nhau (mục tiêu 6) | Verified | Software Design, Database Design, Java SE, SOLID, Design Patterns, Java Testing |
+| 4 | Mỗi task ghi rõ skill, nội dung thực hiện, kết quả | Verified | Cả 6 task có đủ 9/9 mục (đếm tự động) |
+| 5 | Evidence cho từng task | Verified (có lưu ý) | 2/5/4/4/5/4 ảnh cho task 01–06 cùng file text. Ảnh Workbench (task-02) là chụp thật; các ảnh còn lại render từ output thật của lệnh, không phải ảnh IDE |
+| 6 | Source code | Verified | Git repo `main`, 7 commit (6 task + 1 commit bổ sung screenshot Task 01), đã push; `db.properties` không bị track, password không có trong file tracked |
+| 7 | Chạy / test được | Verified | `mvn test`: 69 test, 0 failure; demo chạy trên MySQL ở Task 03–05 |
+| 8 | Có documentation | Verified | `README.md`, `docs/` (5 file) |
+| 9 | **Mentor review và xác nhận** | **CHƯA CÓ** | Cả 6 task đang Pending. Chỉ Mentor mới điền; không tự xác nhận |
+
+### Giới hạn còn lại của project (nói thẳng khi trình bày)
+- Không có unit test cho JDBC/SQL, transaction, đồng thời, console UI; chưa đo coverage.
+- Phạt Teacher 500 VND/ngày là quy tắc do dự án chọn, chưa được Mentor xác nhận.
+- Chưa có demo end-to-end cho loan quá hạn của Teacher (chỉ có unit test và `OcpProof`).
+- Menu nhập `categoryId` dạng số; tác giả/thể loại chưa quản lý từ Java.
+
+---
+
 Mỗi task khi hoàn thành sẽ có đủ 9 mục: Original Requirement, Skill Applied, Objective, Work Performed, Implementation Details, Results, Evidence, Requirement Verification, Mentor Review.

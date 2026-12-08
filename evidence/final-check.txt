@@ -1,0 +1,29 @@
+## Final verification (2026-12-08 22:43)
+## Task sections with 9 sub-sections each
+Task 01:        9/9 sub-sections
+Task 02:        9/9 sub-sections
+Task 03:        9/9 sub-sections
+Task 04:        9/9 sub-sections
+Task 05:        9/9 sub-sections
+Task 06:        9/9 sub-sections
+## Evidence screenshots per task
+task-01:        2 png
+task-02:        5 png
+task-03:        4 png
+task-04:        4 png
+task-05:        5 png
+task-06:        4 png
+## Skills (distinct)
+Software Design (Layered Architecture, Package Structure, Se
+Database Design (schema, tables, PK, FK, relationships, cons
+Java SE (OOP: encapsulation, inheritance, polymorphism, abst
+SOLID Principles (SRP, OCP, LSP, ISP, DIP).
+Software Design Patterns (Strategy, Factory).
+Java Testing (JUnit 5).
+## Mentor Confirmation status
+6
+(Pending = Mentor has not confirmed)
+## Secrets check: db.properties tracked? 0 ; password string in tracked files?        0
+## Build + tests
+[INFO] Tests run: 69, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
