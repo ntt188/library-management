@@ -3,10 +3,17 @@
 Console application quản lý thư viện, làm cho bài Mock cuối kỳ Java Phase 1.
 Chức năng: quản lý sách, quản lý member (Student / Teacher), mượn / trả sách, tính phạt trễ hạn theo loại member, danh sách sách quá hạn.
 
+**Source code:** https://github.com/ntt188/library-management (branch `main`)
+
 ## Tech stack
 Java 17 · Maven · MySQL 8 (JDBC thuần, không Hibernate/JPA) · JUnit 5
 
 ## Chạy project
+0. **Lấy code:**
+```bash
+git clone https://github.com/ntt188/library-management.git
+cd library-management
+```
 1. **Tạo database** (MySQL 8, ví dụ bằng MySQL Workbench hoặc `mysql`): chạy `database/schema.sql` rồi `database/seed.sql`. Cần một MySQL user có quyền trên `library_db`.
 2. **Cấu hình kết nối:** copy `src/main/resources/db.properties.example` thành `src/main/resources/db.properties` và điền `db.url`, `db.username`, `db.password`. File này nằm trong `.gitignore`, không commit.
 3. **Chạy app:**
