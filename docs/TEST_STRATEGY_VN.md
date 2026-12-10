@@ -3,7 +3,7 @@
 > Bản dịch của `docs/TEST_STRATEGY.md`. Thuật ngữ kỹ thuật, tên file giữ nguyên tiếng Anh. Nếu có chỗ khác nhau, bản tiếng Anh là bản gốc.
 
 Một trang nói rõ: test cái gì, ở tầng nào, bằng cách nào, và cái gì **chưa** test. Chi tiết nằm trong `TESTING.md`, `SECURITY.md`, `PERFORMANCE.md`.
-Số liệu: 104 test tự động, đều pass; coverage 47,7% số dòng (JaCoCo, `evidence/coverage/`).
+Số liệu: 115 test tự động (104 + 11 test tích hợp JDBC), đều pass; coverage 70,9% số dòng (JaCoCo, `evidence/coverage/`).
 
 ## 1. Mục tiêu
 1. Luật nghiệp vụ không hỏng khi sửa code (giới hạn mượn, hạn trả, tiền phạt).
@@ -19,7 +19,7 @@ Số liệu: 104 test tự động, đều pass; coverage 47,7% số dòng (JaCo
 | Service | Mượn, trả, phạt, giới hạn, trùng lặp, không tìm thấy | Service thật với **repository giả trong bộ nhớ** và `Clock` cố định (2026-12-08) | 31 | có |
 | API (component) | Endpoint, mã trạng thái, JSON, lỗi | `HttpServer` thật trên cổng trống, gọi HTTP thật; phía sau là repository giả | 19 | có |
 | Security | Key, giới hạn kích thước/kiểu/độ dài, text độc hại, header, body lỗi | Cùng cách dựng HTTP | 15 | có |
-| Tích hợp database | SQL, ràng buộc, transaction | Demo và `negative-tests` chạy tay trên MySQL (Task 02, 03, 07, 08) | – | **không** |
+| Tích hợp database | SQL, ràng buộc, transaction, đồng thời thật | `JdbcRepositoryIntegrationTest`: MySQL thật, database riêng `library_test` (tên phải kết thúc bằng `_test`), schema tạo lại từ `schema.sql`. Bị bỏ qua (không báo lỗi) khi thiếu `library_test` | 11 | có (cần `library_test`) |
 | Performance | Kế hoạch truy vấn và thời gian, thông lượng API | `PerfSql.java`, `ApiLoad.java`, 500k loan | – | **không** |
 | Đồng thời | Cuốn cuối cùng, giới hạn của member | Phép thử `ApiLoad.java` trên MySQL thật | – | **không** |
 | Cấu trúc tĩnh | Luật tầng (service/app không import JDBC, SQL chỉ ở `repository.jdbc`) | Kiểm bằng `grep`, lưu ở `evidence/*/dependency-check.txt` | – | **không** |
@@ -42,19 +42,20 @@ Hai tầng thiếu test tự động có cùng một lý do: cần database th�
 | Trả hai lần, id không tồn tại, hết bản | `BorrowServiceTest`, `ApiServerTest` | mạnh |
 | Loại `Member` mới phá hợp đồng | test LSP tham số hóa | mạnh |
 | Truy cập không xác thực, đầu vào xấu, lộ lỗi | `ApiSecurityTest`, mutation check, demo trên MySQL | mạnh, chỉ ở tầng API |
-| SQL injection | Rà soát code (chỉ `PreparedStatement`), demo trên MySQL thật | vừa: chỉ demo, không có test tự động |
-| Hai người mượn cuốn cuối cùng | Phép thử trên MySQL thật (30 yêu cầu, 1 thành công) | vừa: chạy tay |
-| Cùng một member mượn song song vượt giới hạn | Phép thử trên MySQL thật; từng là lỗi thật (9 loan, giới hạn 3), đã sửa | vừa: chạy tay, không có test tự động |
-| Truy vấn quá hạn chậm | `EXPLAIN` và đo thời gian trên 500k dòng (80 ms; 3,8 ms với index tốt hơn, chưa áp dụng) | vừa: chạy tay |
-| Transaction thật sự rollback khi lỗi | Chỉ thấy trong demo | **yếu** |
+| SQL injection | Rà soát code (chỉ `PreparedStatement`), demo trên MySQL thật; repository nay cũng chạy với MySQL thật trong test | vừa: demo, chưa có test tự động riêng cho injection |
+| Hai người mượn cuốn cuối cùng | `JdbcRepositoryIntegrationTest` (20 luồng, đúng 1 người thắng) cùng phép thử Task 09 | khá: tự động, một máy |
+| Cùng một member mượn song song vượt giới hạn | Từng là lỗi thật (9 loan, giới hạn 3), đã sửa. Nay có test tự động (10 luồng, đúng 3 thành công); bỏ khóa `FOR UPDATE` thì test fail (10 loan) | khá: tự động, chứng minh bằng mutation |
+| Truy vấn quá hạn chậm | `EXPLAIN` và đo thời gian trên 500k dòng (80 ms; 4,3 ms sau khi index ghép vào `schema.sql`) | vừa: chạy tay |
+| Transaction rollback khi lỗi | Test tích hợp kiểm tra mượn bị từ chối thì không để lại dòng loan và không đổi tồn kho. Lời gọi `rollback()` tường minh **chưa** được chứng minh (mutation sống sót: đóng kết nối cũng hủy thay đổi) | vừa-yếu |
 | Hành vi menu console | Chỉ demo | **yếu** |
-| Ràng buộc schema | `negative-tests` chạy tay ở Task 02 | vừa: chạy tay |
+| Ràng buộc schema | `negative-tests` chạy tay ở Task 02; các ca CHECK và FK cũng có trong `JdbcRepositoryIntegrationTest` | vừa-mạnh |
 
 ## 5. Coverage thực tế
-Số dòng: `service.impl`, `factory`, `strategy` 100%, `api` 97%, `domain` 94%. **0%:** `repository.jdbc`, `app` (console), `Main`, `ApiMain`, `DatabaseConnection`. Khớp với bảng trên: thứ gì cần MySQL hoặc console thì không có test tự động.
+Số dòng, toàn project **70,9%** (trước khi có test tích hợp là 47,7%): `service.impl`, `factory`, `strategy`, `exception` 100%, `api` 97%, `domain` 94%, **`repository.jdbc` 84,7%** (trước đó 0%). **Vẫn 0%:** `app` (console), `Main`, `ApiMain`, `DatabaseConnection`. Thứ gì cần console hoặc phần nối ứng dụng thật thì chưa có test tự động.
 
 ## 6. Những gì chưa test (nói thẳng)
-- Repository JDBC, nội dung SQL, rollback transaction và bản sửa race không có test tự động.
+- Lời gọi `rollback()` tường minh chưa được test nào chứng minh (mutant tương đương); chưa có test ngắt kết nối giữa transaction.
+- Test tích hợp cần MySQL local và database `library_test`; ở máy không có thì bị bỏ qua chứ không báo lỗi.
 - Không có test performance hay đồng thời tự động; các phép thử là script chạy tay trên một máy, mỗi cái một lần.
 - Không test `Main`, `ApiMain`, `ConsoleMenu`, `ConsoleIO`.
 - Không kiểm tự động luật tầng (đã kiểm bằng `grep` và có thể vỡ mà không ai biết).
@@ -62,14 +63,14 @@ Số dòng: `service.impl`, `factory`, `strategy` 100%, `api` 97%, `domain` 94%.
 - Không có dữ liệu test ngoài seed và 500k dòng sinh ra; không có test chạy dài (soak test).
 
 ## 7. Bước tiếp theo, theo thứ tự giá trị
-1. **Test tích hợp JDBC trên database test riêng** (cần một database mà user của ứng dụng được phép tạo hoặc reset). Việc này cũng biến bản sửa race thành test tự động và phủ các vùng 0% như transaction. Hiện bị chặn vì `library_user` không tạo được database.
+1. ~~Test tích hợp JDBC~~ đã xong và pass (11 test). `library_test` được quản trị viên tạo một lần bằng `database/create_test_db.sql`.
 2. **Luật tầng thành test** (ví dụ ArchUnit) thay cho `grep` thủ công.
-3. **Áp dụng index ghép** `(return_date, due_date)` vào `schema.sql`, rồi giữ script đo thời gian làm kiểm tra hồi quy.
+3. ~~Áp dụng index ghép~~ đã xong: `idx_loan_open_due (return_date, due_date)` nằm trong `schema.sql` (80 ms xuống 4,3 ms). Giữ `PerfSql.java` làm kiểm tra hồi quy.
 4. Phân trang cho các endpoint danh sách, rồi chạy lại test tải.
 5. Có thể dùng công cụ mutation (PIT) thay cho mutation check làm tay.
 
 ## 8. Cách chạy
 ```bash
-mvn test                       # 104 test + báo cáo coverage ở target/site/jacoco/index.html
+mvn test                       # 115 test (11 cái cần library_test) + báo cáo coverage ở target/site/jacoco/index.html
 LIBRARY_API_KEY=<16+ ký tự> mvn exec:java@api -Dexec.args=8089     # rồi chạy các script trong evidence/task-07..09
 ```

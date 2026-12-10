@@ -1,0 +1,29 @@
+Manual mutation check of the JDBC integration tests (2026-12-10). JdbcLoanRepository.java was changed, JdbcRepositoryIntegrationTest run on library_test, then restored.
+
+Mutation 1: member-limit re-check removed (if (open >= maxActiveLoans) -> if (false))
+[ERROR] Tests run: 11, Failures: 2, Errors: 0, Skipped: 0, Time elapsed: 0.617 s <<< FAILURE! -- in com.library.repository.jdbc.JdbcRepositoryIntegrationTest
+org.opentest4j.AssertionFailedError: successes (the limit) ==> expected: <3> but was: <10>
+[ERROR]   JdbcRepositoryIntegrationTest.concurrent_oneStudentBorrowsManyBooks_neverExceedsTheLimit:207 successes (the limit) ==> expected: <3> but was: <10>
+[ERROR]   JdbcRepositoryIntegrationTest.saveBorrow_atMemberLimit_isRefusedAndChangesNothing:139 Expected com.library.exception.BorrowLimitExceededException to be thrown, 
+[ERROR] Tests run: 11, Failures: 2, Errors: 0, Skipped: 0
+
+Mutation 2: lock removed (SELECT id FROM member WHERE id = ? FOR UPDATE -> without FOR UPDATE)
+[ERROR] Tests run: 11, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 0.669 s <<< FAILURE! -- in com.library.repository.jdbc.JdbcRepositoryIntegrationTest
+org.opentest4j.AssertionFailedError: successes (the limit) ==> expected: <3> but was: <10>
+[ERROR]   JdbcRepositoryIntegrationTest.concurrent_oneStudentBorrowsManyBooks_neverExceedsTheLimit:207 successes (the limit) ==> expected: <3> but was: <10>
+[ERROR] Tests run: 11, Failures: 1, Errors: 0, Skipped: 0
+
+Mutation 3: last-copy guard removed (AND available_copies > 0)
+[ERROR] Tests run: 11, Failures: 1, Errors: 1, Skipped: 0, Time elapsed: 0.634 s <<< FAILURE! -- in com.library.repository.jdbc.JdbcRepositoryIntegrationTest
+org.opentest4j.AssertionFailedError: Unexpected exception type thrown, expected: <com.library.exception.BookNotAvailableException> but was: <com.library.exception.DataAcc
+[ERROR]   JdbcRepositoryIntegrationTest.saveBorrow_lastCopyGone_rollsBackAndLeavesNoLoanRow:128 Unexpected exception type thrown, expected: <com.library.exception.BookNot
+[ERROR]   JdbcRepositoryIntegrationTest.concurrent_manyMembersTakeTheLastCopy_exactlyOneWins:194->race:233 » Execution com.library.exception.DataAccessException: Cannot 
+[ERROR] Tests run: 11, Failures: 1, Errors: 1, Skipped: 0
+
+Mutation 4: rollback removed before BookNotAvailableException
+
+Restored (diff empty).
+
+Note on mutation 4: it SURVIVED (all 11 tests still passed). Closing a connection that has autocommit off and no commit discards the
+uncommitted work anyway, so removing the explicit rollback() does not change what the database ends up with. The explicit rollback is
+good practice but this test cannot tell the difference; it is an equivalent mutant, not a proof that rollback is tested.

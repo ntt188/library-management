@@ -1,0 +1,13 @@
+Test count per class (from surefire reports), 2026-12-10 15:48
+Tests run: 15, Failures: 0, Errors: 0, Skipped: 0 com.library.api.ApiSecurityTest
+Tests run: 19, Failures: 0, Errors: 0, Skipped: 0 com.library.api.ApiServerTest
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0 com.library.domain.BookTest
+Tests run: 8, Failures: 0, Errors: 0, Skipped: 0 com.library.domain.LoanTest
+Tests run: 11, Failures: 0, Errors: 0, Skipped: 0 com.library.domain.MemberTest
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0 com.library.factory.FactoryTest
+Tests run: 11, Failures: 0, Errors: 0, Skipped: 0 com.library.repository.jdbc.JdbcRepositoryIntegrationTest
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0 com.library.service.BookServiceTest
+Tests run: 14, Failures: 0, Errors: 0, Skipped: 0 com.library.service.BorrowServiceTest
+Tests run: 10, Failures: 0, Errors: 0, Skipped: 0 com.library.service.MemberServiceTest
+Tests run: 9, Failures: 0, Errors: 0, Skipped: 0 com.library.strategy.FineStrategyTest
+TOTAL tests=115 failures=0 errors=0 skipped=0

@@ -1,7 +1,7 @@
 # Test strategy
 
 One page that says what is tested, at which level, how, and what is **not** tested. Details live in `TESTING.md`, `SECURITY.md`, `PERFORMANCE.md`.
-Numbers: 104 automated tests, all passing; line coverage 47.7% (JaCoCo, `evidence/coverage/`).
+Numbers: 115 automated tests (104 + 11 JDBC integration tests), all passing; line coverage 70.9% (JaCoCo, `evidence/coverage/`).
 
 ## 1. Goals
 1. Business rules stay correct when code changes (borrow limits, due dates, fines).
@@ -17,7 +17,7 @@ Numbers: 104 automated tests, all passing; line coverage 47.7% (JaCoCo, `evidenc
 | Service | Borrow, return, fines, limits, duplicates, not-found cases | Real service classes with **in-memory fake repositories** and a fixed `Clock` (2026-12-08) | 31 | yes |
 | API (component) | Endpoints, status codes, JSON, errors | Real `HttpServer` on a free port and real HTTP calls; fake repositories behind it | 19 | yes |
 | Security | Key, size/type/length limits, hostile text, headers, error bodies | Same HTTP setup | 15 | yes |
-| Database integration | SQL, constraints, transactions | Hand-run demos and `negative-tests` against MySQL (Tasks 02, 03, 07, 08) | – | **no** |
+| Database integration | SQL, constraints, transactions, real concurrency | `JdbcRepositoryIntegrationTest`: real MySQL, separate database `library_test` (name must end in `_test`), schema re-created from `schema.sql`. Skipped, not failed, when `library_test` is missing | 11 | yes (needs `library_test`) |
 | Performance | Query plans and timing, API throughput | `PerfSql.java`, `ApiLoad.java`, 500k loans | – | **no** |
 | Concurrency | Last copy, member limit | `ApiLoad.java` probes on real MySQL | – | **no** |
 | Static/structure | Layer rules (no JDBC in service/app, SQL only in `repository.jdbc`) | `grep` checks saved in `evidence/*/dependency-check.txt` | – | **no** |
@@ -40,19 +40,20 @@ The two missing automated levels are the same reason: they need a real database.
 | Returning twice, unknown ids, no copy left | `BorrowServiceTest`, `ApiServerTest` | strong |
 | A new `Member` type breaks the contract | parameterized LSP tests | strong |
 | Unauthenticated access, bad input, leaking errors | `ApiSecurityTest`, mutation check, demo on MySQL | strong for the API layer only |
-| SQL injection | Code review (only `PreparedStatement`), demo on real MySQL | medium: demo only, no automated test |
-| Two borrows of the last copy | Probe on real MySQL (1 success of 30) | medium: manual |
-| Same member borrowing in parallel above the limit | Probe on real MySQL; was a real bug (9 loans, limit 3), fixed | medium: manual, no automated test |
-| Slow overdue query | `EXPLAIN` and timing on 500k rows (80 ms; 3.8 ms with a better index, not applied) | medium: manual |
-| Transaction really rolls back on failure | Seen in demo only | **weak** |
+| SQL injection | Code review (only `PreparedStatement`), demo on real MySQL; the repositories now also run against real MySQL in tests | medium: demo, no injection-specific automated test |
+| Two borrows of the last copy | `JdbcRepositoryIntegrationTest` (20 threads, exactly 1 wins) plus the Task 09 probe | strong-medium: automated, one machine |
+| Same member borrowing in parallel above the limit | Was a real bug (9 loans, limit 3), fixed. Now an automated test (10 threads, exactly 3 succeed); removing the `FOR UPDATE` lock makes it fail (10 loans) | strong-medium: automated, shown by mutation |
+| Slow overdue query | `EXPLAIN` and timing on 500k rows (80 ms; 4.3 ms after the composite index went into `schema.sql`) | medium: manual |
+| Transaction rolls back on failure | Integration tests check that a refused borrow leaves no loan row and no stock change. The explicit `rollback()` call itself is **not** proven (mutation survived: closing the connection also discards the work) | medium-weak |
 | Console menu behaviour | Demo only | **weak** |
-| Schema constraints | `negative-tests` run by hand in Task 02 | medium: manual |
+| Schema constraints | `negative-tests` run by hand in Task 02; CHECK and FK cases also in `JdbcRepositoryIntegrationTest` | medium-strong |
 
 ## 5. Coverage reality
-Lines: `service.impl`, `factory`, `strategy` 100%, `api` 97%, `domain` 94%. **0%:** `repository.jdbc`, `app` (console), `Main`, `ApiMain`, `DatabaseConnection`. This matches the table above: what needs MySQL or a console has no automated test.
+Lines, whole project **70.9%** (was 47.7% before the integration tests): `service.impl`, `factory`, `strategy`, `exception` 100%, `api` 97%, `domain` 94%, **`repository.jdbc` 84.7%** (was 0%). **Still 0%:** `app` (console), `Main`, `ApiMain`, `DatabaseConnection`. What needs a console, or the real application wiring, has no automated test.
 
 ## 6. What is not tested (honest list)
-- JDBC repositories, SQL text, transaction rollback and the race fix are not covered by automated tests.
+- The explicit `rollback()` call is not proven by any test (equivalent mutant); there is no test that kills the connection mid-transaction.
+- The integration tests need a local MySQL and the `library_test` database; on a machine without it they are skipped, not failed.
 - No automated performance or concurrency test; the probes are scripts run by hand on one machine, one run each.
 - No test of `Main`, `ApiMain`, `ConsoleMenu`, `ConsoleIO`.
 - No automated check of the layer rules (they were checked by `grep` and can break without anyone noticing).
@@ -60,14 +61,14 @@ Lines: `service.impl`, `factory`, `strategy` 100%, `api` 97%, `domain` 94%. **0%
 - No test data beyond the seed and the generated 500k rows; no long-running (soak) test.
 
 ## 7. Next steps, in order of value
-1. **JDBC integration tests on a dedicated test database** (needs a database the application user may create or reset). This would also turn the race fix into an automated test and cover 0%-areas such as transactions. Blocked today because `library_user` cannot create databases.
+1. ~~JDBC integration tests~~ done and passing (11 tests). `library_test` was created once with `database/create_test_db.sql` by an administrator.
 2. **Layer rules as a test** (for example ArchUnit) replacing the manual `grep`.
-3. **Apply the composite index** `(return_date, due_date)` to `schema.sql`, then keep the timing script as a regression check.
+3. ~~Apply the composite index~~ done: `idx_loan_open_due (return_date, due_date)` is in `schema.sql` (80 ms to 4.3 ms). Keep `PerfSql.java` as a regression check.
 4. Pagination for list endpoints, then re-run the load test.
 5. Optionally a mutation tool (PIT) instead of manual mutation checks.
 
 ## 8. How to run
 ```bash
-mvn test                       # 104 tests + coverage report in target/site/jacoco/index.html
+mvn test                       # 115 tests (11 need library_test) + coverage report in target/site/jacoco/index.html
 LIBRARY_API_KEY=<16+ chars> mvn exec:java@api -Dexec.args=8089     # then the scripts in evidence/task-07..09
 ```

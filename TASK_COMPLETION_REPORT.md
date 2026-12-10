@@ -95,7 +95,7 @@ Thiết kế và triển khai database MySQL cho hệ thống thư viện, có r
 - Bảng: `category`, `author`, `book`, `book_author` (N–N, composite PK), `member`, `loan`.
 - Constraint: 5 FK, UNIQUE (`isbn`, `email`, `category.name`), CHECK (số bản sách, ngày mượn/trả, tiền phạt ≥ 0), ENUM `member_type`, NOT NULL.
 - Kiểu dữ liệu: `DECIMAL(10,2)` cho tiền, `DATE` cho ngày, `utf8mb4`.
-- Index: `loan(member_id)`, `loan(book_id)`, `loan(due_date)`.
+- Index: `loan(member_id)`, `loan(book_id)`, `loan(due_date)` (bản gốc ở Task 02; đã đổi `due_date` thành index ghép ở mục 6b bên dưới).
 - Quyết định có chủ đích: lưu `book.available_copies` (denormalize) và `loan.fine_amount`; lý do ghi trong `docs/DATABASE_DESIGN.md`.
 
 #### 6. Results
@@ -103,6 +103,13 @@ Thiết kế và triển khai database MySQL cho hệ thống thư viện, có r
 - `verify.sql`: truy vấn JOIN và N–N đúng; tìm được 1 loan quá hạn (Clean Code, 14 ngày); thống kê loan theo member đúng.
 - `negative-tests.sql`: cả 6 lệnh vi phạm bị MySQL từ chối (UNIQUE 1062, CHECK 3819 ×2, FK 1452, FK 1451, ENUM 1265); số bản ghi sau test không đổi (book 4, member 3).
 - Chưa kiểm tra: schema chưa được dùng bởi Java code (làm ở Task 03).
+
+#### 6b. Cập nhật sau Task 09 — skill: Database Design (đã làm, đã đo)
+- **Vì sao đổi:** đo trên 500.004 loan cho thấy `idx_loan_due_date (due_date)` không được dùng cho truy vấn quá hạn (`return_date IS NULL AND due_date < ?`): quét toàn bảng 80 ms (gần như mọi loan đều có `due_date` < hôm nay, nên index đó không chọn lọc; điều kiện chọn lọc là `return_date IS NULL`).
+- **Thay đổi trong `database/schema.sql`:** bỏ `idx_loan_due_date`, thêm `INDEX idx_loan_open_due (return_date, due_date)`. Không có truy vấn nào khác dùng `due_date` riêng lẻ.
+- **Kết quả đo lại, cùng dữ liệu:** truy vấn quá hạn **4,3 ms** (EXPLAIN: `range` trên `idx_loan_open_due`); đối chứng khi bỏ index: 78,6 ms; tạo lại: 4,2 ms. Khoảng 18 lần nhanh hơn trên dữ liệu thử này (một máy, MySQL 8.2).
+- **Kiểm tra không phá gì:** `verify.sql` và `negative-tests.sql` chạy lại trên schema mới: cùng 6 lỗi ràng buộc như trước (`evidence/task-02/after-index-fix-recheck.txt`); `SHOW CREATE TABLE loan` mới ở `evidence/task-02/loan-table-ddl-after-index-fix.txt`.
+- **Giới hạn:** ERD (`04-erd.png`) và ảnh/file DDL cũ của Task 02 là bản trước khi đổi index (không vẽ lại); index ghép chỉ được đo với một kiểu phân bố dữ liệu (1% loan chưa trả); bản đo ở `evidence/task-09/sql-timing-*-index-fix.txt`; Mentor chưa xem thay đổi này.
 
 #### 7. Evidence
 - `evidence/task-02/00-create-database-user.png`: tạo `library_db` và `library_user` trong Workbench (ảnh chụp thật, password đã che).
@@ -322,9 +329,19 @@ Có unit test tự động cho logic nghiệp vụ, gồm trường hợp đúng
 - Một lỗi trong chính test setup được sửa khi viết test (loan quá hạn dựng sẵn không trừ tồn kho làm fake vi phạm ràng buộc `available <= total`); đây là lỗi của test, không phải của code chính.
 - **Giới hạn:** không test JDBC/SQL, transaction, đồng thời, `ConsoleMenu` và `Main` (chỉ kiểm bằng demo Task 03–05); fake repository không phải database thật; coverage chưa được đo ở thời điểm Task 06 (JaCoCo được thêm sau Task 09: 47,7% số dòng, xem `docs/TESTING.md`); mutation check làm thủ công 3 lần, không dùng công cụ như PIT.
 
+#### 6b. Cập nhật sau Task 09 — skill: Java Testing (đã viết VÀ đã chạy)
+- **Mục đích:** bù khoảng trống lớn nhất của Task 06: trước đó không có test tự động cho JDBC/SQL, transaction và đồng thời (coverage `repository.jdbc` = 0%).
+- **Đã làm:** `src/test/java/com/library/repository/jdbc/JdbcRepositoryIntegrationTest.java` (**11 test**) và `support/TestDatabase.java` chạy trên **database test riêng `library_test`** (tạo bằng `database/create_test_db.sql`, học viên chạy bằng tài khoản quản trị): lưu/đọc sách và member, ràng buộc (FK, UNIQUE, CHECK), `saveBorrow` giảm tồn kho cùng lúc với tạo loan, từ chối khi hết bản, từ chối khi chạm giới hạn mà không đổi dữ liệu, `saveReturn`, `findOverdue`, và hai phép thử đồng thời của Task 09 thành test tự động (20 người tranh cuốn cuối cùng; một student mượn 10 sách cùng lúc không vượt giới hạn 3).
+- **An toàn:** tên database phải kết thúc bằng `_test` nên không thể xóa nhầm `library_db`; thiếu `library_test` thì test bị bỏ qua và in lý do. Đã kiểm tra `library_db` vẫn nguyên (4 sách, 4 loan) sau khi chạy.
+- **Kết quả:** `mvn test` = **115 test, 0 failure, 0 error, 0 skipped** (104 cũ + 11 mới). Lần chạy đầu tiên pass cả 11.
+- **Mutation check (làm tay, 4 lần, đã khôi phục):** bỏ kiểm tra giới hạn trong repository → 2 test fail; **bỏ `FOR UPDATE` (khóa dòng member) → test race fail (nhận 10 loan thay vì 3)** — tức là test tự động bắt được đúng lỗi race đã sửa ở Task 09; bỏ điều kiện `available_copies > 0` → 2 test fail; bỏ `rollback()` tường minh → **test vẫn pass** (mutant tương đương: đóng kết nối không commit cũng hủy thay đổi), nên test này không chứng minh được rollback tường minh.
+- **Coverage (JaCoCo) sau khi có test tích hợp:** từ 47,7% lên **70,9% số dòng (470/663)**; `repository.jdbc` từ 0% lên 84,7% (150/177); `exception` 100%. Vẫn **0%:** `Main`, `ApiMain`, `ConsoleMenu`, `ConsoleIO`, `DatabaseConnection`.
+- **Giới hạn:** test phụ thuộc một MySQL local và quyền do học viên cấp (không chạy được ở máy khác nếu thiếu `library_test`, khi đó bị bỏ qua chứ không báo pass); race test chỉ chạy với 10–20 luồng, không chứng minh không bao giờ có race; chưa test rollback khi lỗi ở giữa giao dịch (ví dụ ngắt kết nối); chưa test `DatabaseConnection`; Mentor chưa xem phần bổ sung này.
+
 #### 7. Evidence
 - `evidence/task-06/01-mvn-test-all-pass.png`, `02-test-inventory.png`, `03-mutation-check.png`, `04-lsp-test-code.png` (render từ output/source thật, không phải ảnh IDE).
 - Text: `mvn-test-output.txt`, `test-summary.txt`, `test-inventory.txt`, `mutation-check.txt`.
+- Bổ sung (6b): `evidence/task-06/mvn-test-output-with-integration.txt`, `test-summary-with-integration.txt`, `integration-mutation-check.txt`; coverage: `evidence/coverage/coverage-summary-with-integration.txt`, `02-jacoco-report-with-integration.png`, `jacoco-with-integration.xml`.
 - Tài liệu: `docs/TESTING.md`.
 - Source: `src/test/java/com/library/**`.
 
@@ -469,7 +486,7 @@ Java Testing (kiểm thử hiệu năng và đồng thời), Database Design (in
 | `docs/PERFORMANCE.md` | số liệu, phát hiện và giới hạn |
 
 #### 6. Results
-- **Phát hiện 1 (đính chính Task 02):** truy vấn quá hạn mất 80 ms vì quét toàn bảng; `idx_loan_due_date` không được dùng (gần như mọi loan có `due_date < hôm nay`). Index ghép `(return_date, due_date)` giảm còn 3,8 ms. **Chưa áp dụng vào `schema.sql`** (quyết định của chủ project); đã ghi đính chính vào `docs/DATABASE_DESIGN*.md`.
+- **Phát hiện 1 (đính chính Task 02):** truy vấn quá hạn mất 80 ms vì quét toàn bảng; `idx_loan_due_date` không được dùng (gần như mọi loan có `due_date < hôm nay`). Index ghép `(return_date, due_date)` giảm còn 3,8 ms. **Sau đó đã áp dụng vào `schema.sql`** (đo lại 4,3 ms, xem mục 6b của Task 02) và ghi vào `docs/DATABASE_DESIGN*.md`.
 - **Phát hiện 2:** `HttpServer` mặc định xử lý từng request một; thêm pool 16 thread: tìm sách với 10 client từ 247 lên 1237 req/s, p95 với 50 client từ 1086 ms xuống 43 ms.
 - **Phát hiện 3 (lỗi thật, trong code Task 03):** một Student (giới hạn 3) gửi 10 yêu cầu mượn đồng thời và nhận 9 loan (database có 9 loan chưa trả). Đã sửa bằng cách kiểm lại giới hạn trong transaction sau khi khóa dòng member; chạy lại 3 lần: mỗi lần đúng 3 thành công, 7 bị từ chối. Cuốn cuối cùng: 30 người mượn cùng lúc, đúng 1 thành công (trước và sau khi sửa).
 - Sửa lỗi này đổi chữ ký `LoanRepository.saveBorrow(loan, maxActiveLoans)`, nên Task 03 (đã commit) có thay đổi; thêm 1 unit test kiểm service truyền đúng giới hạn của Member. Tổng **104 test, 0 failure**.
@@ -477,7 +494,7 @@ Java Testing (kiểm thử hiệu năng và đồng thời), Database Design (in
 
 #### 7. Evidence
 - `evidence/task-09/01-sql-timing-and-explain.png`, `02-api-load-before-after.png`, `03-member-limit-race-before-fix.png`, `04-race-after-fix.png` (render từ output thật).
-- Text: `sql-timing.txt`, `api-load-baseline.txt`, `api-load-after.txt`, `concurrency-probe-before-fix.txt`, `concurrency-probe-after-fix.txt`, `member-limit-race-sql-before-fix.txt`, `member-limit-race-sql-after-fix.txt`, `PerfSql.java`, `ApiLoad.java`.
+- Text: `sql-timing-before-index-fix.txt`, `sql-timing-after-index-fix.txt`, `api-load-baseline.txt`, `api-load-after.txt`, `concurrency-probe-before-fix.txt`, `concurrency-probe-after-fix.txt`, `member-limit-race-sql-before-fix.txt`, `member-limit-race-sql-after-fix.txt`, `PerfSql.java`, `ApiLoad.java`.
 - Tài liệu: `docs/PERFORMANCE.md`, `docs/PERFORMANCE_VN.md`.
 
 #### 8. Requirement Verification
@@ -546,12 +563,12 @@ Kiểm tra ngày 2026-12-08, output trong `evidence/final-check.txt`. Cột "K�
 | 4 | Mỗi task ghi rõ skill, nội dung thực hiện, kết quả | Verified | Cả 6 task có đủ 9/9 mục (đếm tự động) |
 | 5 | Evidence cho từng task | Verified (có lưu ý) | 2/5/4/4/5/4 ảnh cho task 01–06 cùng file text. Ảnh Workbench (task-02) là chụp thật; các ảnh còn lại render từ output thật của lệnh, không phải ảnh IDE |
 | 6 | Source code | Verified | Git repo `main`, 7 commit (6 task + 1 commit bổ sung screenshot Task 01), đã push; `db.properties` không bị track, password không có trong file tracked |
-| 7 | Chạy / test được | Verified | `mvn test`: 104 test (70 nghiệp vụ + 34 API/bảo mật), 0 failure; demo chạy trên MySQL ở Task 03–05, API ở Task 07, bảo mật ở Task 08, tải và đồng thời ở Task 09 |
+| 7 | Chạy / test được | Verified | `mvn test`: 115 test (70 nghiệp vụ + 34 API/bảo mật + 11 tích hợp JDBC trên `library_test`), 0 failure; demo chạy trên MySQL ở Task 03–05, API ở Task 07, bảo mật ở Task 08, tải và đồng thời ở Task 09 |
 | 8 | Có documentation | Verified | `README.md`, `docs/` (5 file) |
 | 9 | **Mentor review và xác nhận** | **CHƯA CÓ** | Cả 6 task đang Pending. Chỉ Mentor mới điền; không tự xác nhận |
 
 ### Giới hạn còn lại của project (nói thẳng khi trình bày)
-- Không có test tự động cho JDBC/SQL, transaction, đồng thời, console UI. Coverage (JaCoCo): 47,7% số dòng; các phần đó đều 0% (`evidence/coverage/`).
+- Console UI, `Main`, `ApiMain`, `DatabaseConnection` không có test tự động (0%). JDBC/SQL/transaction/đồng thời đã có 11 test tích hợp trên `library_test` (84,7% số dòng của `repository.jdbc`); rollback tường minh chưa được chứng minh bằng test. Coverage tổng (JaCoCo): 70,9% số dòng (`evidence/coverage/`).
 - Phạt Teacher 500 VND/ngày là quy tắc do dự án chọn, chưa được Mentor xác nhận.
 - Chưa có demo end-to-end cho loan quá hạn của Teacher (chỉ có unit test và `OcpProof`).
 - Menu nhập `categoryId` dạng số; tác giả/thể loại chưa quản lý từ Java.

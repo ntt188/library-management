@@ -1,0 +1,29 @@
+JaCoCo 0.8.12 coverage from `mvn test` WITH the JDBC integration tests (115 tests, library_test available), 2026-12-10. Source: target/site/jacoco/jacoco.xml
+
+package                          instr  branch    line   lines covered/total
+com.library                       0.0%    0.0%    0.0%   0/49
+com.library.api                  97.8%   85.3%   97.1%   134/138
+com.library.app                   0.0%    0.0%    0.0%   0/93
+com.library.domain               78.5%   84.4%   93.8%   75/80
+com.library.exception           100.0%    n/a   100.0%   20/20
+com.library.factory              97.7%   87.5%  100.0%   16/16
+com.library.repository.jdbc      88.5%   84.6%   84.7%   150/177
+com.library.service.impl         97.9%   90.6%  100.0%   65/65
+com.library.strategy            100.0%   75.0%  100.0%   10/10
+com.library.util                  0.0%    0.0%    0.0%   0/15
+TOTAL                            71.7%   73.5%   70.9%   470/663
+
+Classes still at 0% lines:
+  com.library.Main                                     0/19 lines
+  com.library.ApiMain                                  0/30 lines
+  com.library.util.DatabaseConnection                  0/15 lines
+  com.library.app.ConsoleIO                            0/20 lines
+  com.library.app.ConsoleMenu$Item                     0/1 lines
+  com.library.app.ConsoleMenu                          0/72 lines
+
+JDBC classes now:
+  com.library.util.DatabaseConnection                  0/15 lines    0.0%
+  com.library.util.ConnectionProvider                  0/0 lines    n/a 
+  com.library.repository.jdbc.JdbcMemberRepository     39/47 lines   83.0%
+  com.library.repository.jdbc.JdbcBookRepository       40/46 lines   87.0%
+  com.library.repository.jdbc.JdbcLoanRepository       71/84 lines   84.5%

@@ -72,13 +72,13 @@ mvn exec:java@api                    # http://127.0.0.1:8080/api  (chỉ localho
 curl -H "X-API-Key: $LIBRARY_API_KEY" http://127.0.0.1:8080/api/books
 curl -X POST -H "X-API-Key: $LIBRARY_API_KEY" -H 'Content-Type: application/json' -d '{"memberId":1,"bookId":2}' http://127.0.0.1:8080/api/loans
 ```
-Mọi request cần header `X-API-Key` (không có thì 401). Endpoint, mã lỗi và giới hạn: `docs/API.md`; bảo mật: `docs/SECURITY.md`; hiệu năng và đồng thời: `docs/PERFORMANCE.md`. Tổng số test hiện tại: 104 (70 test nghiệp vụ + 34 test API/bảo mật). Các bản `*_VN.md` tương ứng đều có.
+Mọi request cần header `X-API-Key` (không có thì 401). Endpoint, mã lỗi và giới hạn: `docs/API.md`; bảo mật: `docs/SECURITY.md`; hiệu năng và đồng thời: `docs/PERFORMANCE.md`. Tổng số test hiện tại: 115 (70 test nghiệp vụ + 34 test API/bảo mật + 11 test tích hợp JDBC cần database `library_test`, tạo một lần bằng `database/create_test_db.sql`; thiếu thì 11 test này bị bỏ qua). Các bản `*_VN.md` tương ứng đều có.
 
 Báo cáo từng task và bảng đối chiếu yêu cầu: `TASK_COMPLETION_REPORT.md`. Bằng chứng: `evidence/task-01` … `task-09`.
 
 ## Giới hạn đã biết
 - Test tự động không bao gồm JDBC/SQL, transaction, đồng thời và console UI (kiểm bằng chạy demo).
-- Coverage đo bằng JaCoCo: 47,7% số dòng (logic nghiệp vụ và API 93–100%; JDBC, console, `Main` là 0%). Xem `docs/TESTING.md`.
+- Coverage đo bằng JaCoCo: 70,9% số dòng (logic nghiệp vụ và API 93–100%, JDBC 84,7% nhờ test tích hợp; console, `Main`, `ApiMain`, `DatabaseConnection` là 0%). Xem `docs/TEST_STRATEGY.md`.
 - Menu nhập `categoryId` dạng số; tác giả và thể loại chưa quản lý được từ Java (chỉ có trong DB).
 - Ảnh trong `evidence/` (trừ ảnh Workbench ở task-02) là ảnh render từ output thật của lệnh, không phải ảnh chụp IDE.
 - Mentor Review / Confirmation: chưa có (chỉ Mentor điền).

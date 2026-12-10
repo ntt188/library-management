@@ -44,3 +44,6 @@ After this document was written the project gained `ApiServerTest` (19 tests), `
 | `com.library` (`Main`, `ApiMain`), `app` (`ConsoleMenu`, `ConsoleIO`), `repository.jdbc`, `util` | **0%** |
 
 The low total is real, not a measurement problem: the business logic and the API are well covered, while everything that needs MySQL or a console (JDBC repositories 177 lines, console menu 93, `Main` classes 49, `DatabaseConnection` 15) has **no automated test**. Those parts were checked by hand-run demos and probes only. Line coverage says a line ran, not that it was checked well; the mutation checks are the better evidence for the tested parts.
+
+### Update (JDBC integration tests)
+`JdbcRepositoryIntegrationTest` (11 tests, database `library_test`) now covers JDBC, SQL constraints, transaction behaviour and real concurrency. `mvn test` runs **115 tests**, line coverage is **70.9%** (`repository.jdbc` 84.7%). The statement above that JDBC is untested is therefore out of date; see `docs/TEST_STRATEGY.md`.

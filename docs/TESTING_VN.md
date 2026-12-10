@@ -46,3 +46,6 @@ Sau khi viết tài liệu này, project có thêm `ApiServerTest` (19 test), `A
 | `com.library` (`Main`, `ApiMain`), `app` (`ConsoleMenu`, `ConsoleIO`), `repository.jdbc`, `util` | **0%** |
 
 Tổng thấp là thật, không phải lỗi đo: logic nghiệp vụ và API được phủ tốt, còn mọi thứ cần MySQL hoặc console (repository JDBC 177 dòng, menu console 93, các class `Main` 49, `DatabaseConnection` 15) **không có test tự động**. Các phần này chỉ được kiểm bằng demo và phép thử chạy tay. Coverage chỉ cho biết dòng đó đã chạy, không cho biết được kiểm tra tốt; mutation check là bằng chứng tốt hơn cho phần đã test.
+
+### Cập nhật (test tích hợp JDBC)
+`JdbcRepositoryIntegrationTest` (11 test, database `library_test`) nay phủ JDBC, ràng buộc SQL, hành vi transaction và đồng thời thật. `mvn test` chạy **115 test**, coverage **70,9%** số dòng (`repository.jdbc` 84,7%). Vì vậy các câu ở trên nói JDBC chưa được test đã cũ; xem `docs/TEST_STRATEGY_VN.md`.
