@@ -1,0 +1,44 @@
+FINAL CHECK 2026-12-10 15:51  (run in library-management/)
+
+1. Report sections per task (expect 9 each for 9 tasks):
+   task 1: 9/9
+   task 2: 9/9
+   task 3: 9/9
+   task 4: 9/9
+   task 5: 9/9
+   task 6: 9/9
+   task 7: 9/9
+   task 8: 9/9
+   task 9: 9/9
+
+2. PNG evidence per task:
+   task-01:        2
+   task-02:        5
+   task-03:        4
+   task-04:        4
+   task-05:        5
+   task-06:        4
+   task-07:        4
+   task-08:        4
+   task-09:        4
+   coverage:        2
+
+3. Distinct skills in the Summary table:
+   Database Design
+   Java SE
+   Java SE / Software Design
+   Java Testing
+   SOLID Principles
+   Security
+   Software Design
+   Software Design Patterns
+
+4. Mentor Confirmation Pending: 9 of 9 (nothing self-confirmed)
+
+5. Secrets: db.properties ever tracked in any commit:        0; DB password found in any commit: 0
+
+6. Git: commits=      19; java files=      66; branch=main; remote=https://github.com/ntt188/library-management.git
+
+7. mvn test:
+[INFO] Tests run: 115, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS

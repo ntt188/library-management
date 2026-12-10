@@ -553,19 +553,19 @@ Java Testing (kiểm thử hiệu năng và đồng thời), Database Design (in
 
 ## FINAL REQUIREMENT VERIFICATION
 
-Kiểm tra ngày 2026-12-08, output trong `evidence/final-check.txt`. Cột "Kết quả" chỉ ghi Verified khi có bằng chứng kiểm được; phần phụ thuộc Mentor ghi rõ là chưa có.
+Kiểm tra lại ngày 2026-12-10 (sau Task 07–09), output trong `evidence/final-check-2026-12-10.txt` (bản kiểm ngày 2026-12-08 vẫn ở `evidence/final-check.txt`). Cột "Kết quả" chỉ ghi Verified khi có bằng chứng kiểm được; phần phụ thuộc Mentor ghi rõ là chưa có.
 
 | # | Yêu cầu của bài Mock | Kết quả | Bằng chứng / ghi chú |
 |---|---|---|---|
-| 1 | Tự xây dựng một project Java thực tế | Verified | Library Management System, 55 file Java (gồm test), chạy được trên MySQL |
-| 2 | Tối thiểu 5 task (mục tiêu 6) | Verified | 6 task, mục Summary và 6 section đầy đủ |
-| 3 | Tối thiểu 5 skill khác nhau (mục tiêu 6) | Verified | Software Design, Database Design, Java SE, SOLID, Design Patterns, Java Testing |
-| 4 | Mỗi task ghi rõ skill, nội dung thực hiện, kết quả | Verified | Cả 6 task có đủ 9/9 mục (đếm tự động) |
-| 5 | Evidence cho từng task | Verified (có lưu ý) | 2/5/4/4/5/4 ảnh cho task 01–06 cùng file text. Ảnh Workbench (task-02) là chụp thật; các ảnh còn lại render từ output thật của lệnh, không phải ảnh IDE |
-| 6 | Source code | Verified | Git repo `main`, 7 commit (6 task + 1 commit bổ sung screenshot Task 01), đã push; `db.properties` không bị track, password không có trong file tracked |
+| 1 | Tự xây dựng một project Java thực tế | Verified | Library Management System, 66 file Java (gồm test), chạy được trên MySQL (console và REST API) |
+| 2 | Tối thiểu 5 task (mục tiêu 6) | Verified | 9 task (6 task chính + 3 task bổ sung theo phản hồi của Mentor), mục Summary và 9 section đầy đủ |
+| 3 | Tối thiểu 5 skill khác nhau (mục tiêu 6) | Verified | 6 skill chính: Software Design, Database Design, Java SE, SOLID, Design Patterns, Java Testing; thêm Security (Task 08) |
+| 4 | Mỗi task ghi rõ skill, nội dung thực hiện, kết quả | Verified | Cả 9 task có đủ 9/9 mục (đếm tự động) |
+| 5 | Evidence cho từng task | Verified (có lưu ý) | 2/5/4/4/5/4/4/4/4 ảnh cho task 01–09 (cộng 2 ảnh coverage) cùng file text. Ảnh Workbench (task-02) là chụp thật; các ảnh còn lại render từ output thật của lệnh, không phải ảnh IDE |
+| 6 | Source code | Verified | Git repo `main`, 19 commit, đã push; `db.properties` chưa từng bị track và mật khẩu DB cùng key demo không có trong **toàn bộ lịch sử** commit (repo hiện ở chế độ PUBLIC) |
 | 7 | Chạy / test được | Verified | `mvn test`: 115 test (70 nghiệp vụ + 34 API/bảo mật + 11 tích hợp JDBC trên `library_test`), 0 failure; demo chạy trên MySQL ở Task 03–05, API ở Task 07, bảo mật ở Task 08, tải và đồng thời ở Task 09 |
-| 8 | Có documentation | Verified | `README.md`, `docs/` (5 file) |
-| 9 | **Mentor review và xác nhận** | **CHƯA CÓ** | Cả 6 task đang Pending. Chỉ Mentor mới điền; không tự xác nhận |
+| 8 | Có documentation | Verified | `README.md`, `docs/` (9 chủ đề, mỗi chủ đề có bản `_VN`: ARCHITECTURE, DATABASE_DESIGN, SOLID_REVIEW, DESIGN_PATTERNS, TESTING, API, SECURITY, PERFORMANCE, TEST_STRATEGY) |
+| 9 | **Mentor review và xác nhận** | **CHƯA CÓ** | Cả 9 task đang Pending. Chỉ Mentor mới điền; không tự xác nhận |
 
 ### Giới hạn còn lại của project (nói thẳng khi trình bày)
 - Console UI, `Main`, `ApiMain`, `DatabaseConnection` không có test tự động (0%). JDBC/SQL/transaction/đồng thời đã có 11 test tích hợp trên `library_test` (84,7% số dòng của `repository.jdbc`); rollback tường minh chưa được chứng minh bằng test. Coverage tổng (JaCoCo): 70,9% số dòng (`evidence/coverage/`).

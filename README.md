@@ -6,7 +6,7 @@ Chức năng: quản lý sách, quản lý member (Student / Teacher), mượn /
 **Source code:** https://github.com/ntt188/library-management (branch `main`)
 
 ## Tech stack
-Java 17 · Maven · MySQL 8 (JDBC thuần, không Hibernate/JPA) · JUnit 5
+Java 17 · Maven · MySQL 8 (JDBC thuần, không Hibernate/JPA) · JUnit 5 · JaCoCo · REST API bằng `HttpServer` của JDK + Gson (Task 07–09). Lý do chọn: mục "Technology choices" trong `TASK_COMPLETION_REPORT.md`.
 
 ## Chạy project
 0. **Lấy code:**
@@ -20,10 +20,11 @@ cd library-management
 ```bash
 mvn -q exec:java
 ```
-4. **Chạy test** (không cần MySQL):
+4. **Chạy test:**
 ```bash
 mvn test
 ```
+104 test không cần MySQL. 11 test tích hợp JDBC cần thêm một database riêng `library_test`: nhờ quản trị viên MySQL chạy một lần `database/create_test_db.sql` (tài khoản `library_user` không tự tạo được). Không có `library_test` thì 11 test này **bị bỏ qua** (không báo lỗi) và `mvn test` vẫn pass. Báo cáo coverage: `target/site/jacoco/index.html`.
 
 ## Quy tắc nghiệp vụ
 | | Student | Teacher |
@@ -77,8 +78,9 @@ Mọi request cần header `X-API-Key` (không có thì 401). Endpoint, mã lỗ
 Báo cáo từng task và bảng đối chiếu yêu cầu: `TASK_COMPLETION_REPORT.md`. Bằng chứng: `evidence/task-01` … `task-09`.
 
 ## Giới hạn đã biết
-- Test tự động không bao gồm JDBC/SQL, transaction, đồng thời và console UI (kiểm bằng chạy demo).
+- Test tự động không bao gồm console UI, `Main`, `ApiMain`, `DatabaseConnection` (kiểm bằng chạy demo). JDBC, transaction và đồng thời đã có test tích hợp nhưng chỉ chạy khi có `library_test`; lời gọi `rollback()` tường minh chưa được test nào chứng minh.
 - Coverage đo bằng JaCoCo: 70,9% số dòng (logic nghiệp vụ và API 93–100%, JDBC 84,7% nhờ test tích hợp; console, `Main`, `ApiMain`, `DatabaseConnection` là 0%). Xem `docs/TEST_STRATEGY.md`.
 - Menu nhập `categoryId` dạng số; tác giả và thể loại chưa quản lý được từ Java (chỉ có trong DB).
 - Ảnh trong `evidence/` (trừ ảnh Workbench ở task-02) là ảnh render từ output thật của lệnh, không phải ảnh chụp IDE.
+- API: một key dùng chung, không có user/role, không HTTPS (chỉ localhost); chưa phân trang; chưa có connection pool (xem `docs/SECURITY.md`, `docs/PERFORMANCE.md`).
 - Mentor Review / Confirmation: chưa có (chỉ Mentor điền).
