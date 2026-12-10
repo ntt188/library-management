@@ -17,9 +17,9 @@
 | 04 | SOLID Refactor | SOLID Principles | COMPLETED (đã commit) | Pending |
 | 05 | Design Patterns | Software Design Patterns | COMPLETED (đã commit) | Pending |
 | 06 | Unit Testing | Java Testing | COMPLETED (đã commit) | Pending |
-| 07 | REST API (bổ sung) | Java SE / Software Design | DONE, chờ bạn xác nhận (CHƯA commit) | Pending |
-| 08 | Security (bổ sung) | Security | DONE, chờ bạn xác nhận (CHƯA commit) | Pending |
-| 09 | Performance / Concurrency Testing (bổ sung) | Java Testing | DONE, chờ bạn xác nhận (CHƯA commit) | Pending |
+| 07 | REST API (bổ sung) | Java SE / Software Design | COMPLETED (đã commit) | Pending |
+| 08 | Security (bổ sung) | Security | COMPLETED (đã commit) | Pending |
+| 09 | Performance / Concurrency Testing (bổ sung) | Java Testing | COMPLETED (đã commit) | Pending |
 
 ---
 
