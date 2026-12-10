@@ -1,0 +1,32 @@
+# Testing (Task 06) – bản tiếng Việt
+
+> Bản dịch của [TESTING.md](TESTING.md). Thuật ngữ kỹ thuật, tên file, tên class, đường dẫn giữ nguyên. Nếu hai bản khác nhau thì bản tiếng Anh là bản gốc.
+
+Chạy: `mvn test` (JUnit 5, không cần database). Kết quả lần chạy được ghi lại: **69 tests, 0 failures** (`evidence/task-06/mvn-test-output.txt`).
+
+## Cách tiếp cận
+- **Unit tests, không dùng MySQL:** service phụ thuộc repository interfaces, nên test dùng bản giả trong bộ nhớ (in-memory fakes) tại `src/test/java/com/library/support/FakeRepositories.java`. Không dùng Mockito cho đơn giản.
+- **`Clock` cố định:** `Clock.fixed(2026-12-08)` được inject vào service, nên hạn trả và tiền phạt lặp lại được.
+- **Test đúng và test sai:** mỗi luật có một test "chạy đúng" và một test "bị từ chối" (input rỗng, trùng, vượt giới hạn, hết bản, đã trả rồi, id không tồn tại).
+- **Đặt tên:** `method_condition_expectedResult`.
+
+## Phạm vi được test
+| Test class | Số test | Kiểm tra |
+|---|---|---|
+| `domain/MemberTest` | 11 | **LSP**: với mọi subclass của `Member`, giới hạn > 0, đạt giới hạn đúng ở mức max, hạn trả = ngày mượn + loan days; thêm student 3/14, teacher 5/30, biên tháng/năm |
+| `domain/BookTest` | 6 | validation, trim, còn sách hay không |
+| `domain/LoanTest` | 8 | quá hạn đúng/sau hạn, số ngày quá hạn, loan đã trả, trả hai lần, hạn < ngày mượn |
+| `strategy/FineStrategyTest` | 9 | student 1000/ngày, teacher 500/ngày, 0 và số ngày âm, rate âm bị từ chối, luật tùy chỉnh |
+| `factory/FactoryTest` | 5 | đúng subclass, không phân biệt hoa thường, type lạ/null, strategy theo type |
+| `service/BorrowServiceTest` | 13 | luật mượn (hạn trả, tồn kho, giới hạn 3/5, hết bản, id lạ), trả (đúng hạn, student 14000, teacher 7000, hai lần, không tồn tại), danh sách quá hạn |
+| `service/MemberServiceTest` | 10 | đăng ký student/teacher, tên rỗng, email sai, email trùng, type lạ |
+| `service/BookServiceTest` | 7 | thêm sách, field rỗng, 0 bản, ISBN trùng, tìm kiếm |
+
+## Test có ý nghĩa không? (mutation check)
+Tôi cố ý phá code chính ba lần (`evidence/task-06/mutation-check.txt`): lệch một đơn vị ở giới hạn mượn (4 test fail), đổi phạt teacher 500→1000 (4 fail), hạn trả bỏ qua loan days (5 fail). Sau khi khôi phục code, cả 69 test pass lại.
+
+## Giới hạn (nói thẳng)
+- **Chưa test:** JDBC repositories và SQL (cần database thật), console menu (`ConsoleMenu`/`ConsoleIO`), `Main`. Các phần này được kiểm bằng demo ở Task 03–05, không phải bằng test tự động.
+- **Fake không phải database:** transaction thật (commit/rollback, guard `available_copies > 0`) và concurrency **chưa** được test.
+- **Không có con số coverage:** JaCoCo chưa được cấu hình nên tôi không nêu phần trăm.
+- Mutation check làm thủ công (3 lần), không dùng công cụ tự động như PIT.

@@ -57,6 +57,8 @@ Quy tắc: `domain` không import package khác của project; `service`/`app` k
 | 05 | Software Design Patterns | Strategy (phạt), Factory (tạo Member) | `docs/DESIGN_PATTERNS.md` |
 | 06 | Java Testing | 69 unit test JUnit 5, fake repository, Clock cố định | `docs/TESTING.md` |
 
+Mỗi file trong `docs/` có bản tiếng Việt tương ứng (`*_VN.md`, ví dụ `docs/SOLID_REVIEW_VN.md`); bản tiếng Anh là bản gốc.
+
 Báo cáo từng task và bảng đối chiếu yêu cầu: `TASK_COMPLETION_REPORT.md`. Bằng chứng: `evidence/task-01` … `task-06`.
 
 ## Giới hạn đã biết
