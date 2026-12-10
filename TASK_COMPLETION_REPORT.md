@@ -4,6 +4,8 @@
 **Mock requirement:** tối thiểu 5 task / 5 skill. **Mục tiêu thực hiện:** 6 task / 6 skill.
 
 > Chỉ ghi nhận công việc đã thực sự hoàn thành và có evidence. Mentor Review chỉ được điền bởi Mentor.
+>
+> **Phản hồi của Mentor sau buổi thuyết trình (do học viên chuyển lại, chưa có văn bản của Mentor):** project nên có **API**, **security** và **test performance**. Task 07, 08, 09 là phần làm thêm để đáp ứng ba điểm này. Mentor chưa xem hay xác nhận các task này.
 
 ## Summary
 
@@ -15,6 +17,9 @@
 | 04 | SOLID Refactor | SOLID Principles | COMPLETED (đã commit) | Pending |
 | 05 | Design Patterns | Software Design Patterns | COMPLETED (đã commit) | Pending |
 | 06 | Unit Testing | Java Testing | COMPLETED (đã commit) | Pending |
+| 07 | REST API (bổ sung) | Java SE / Software Design | DONE, chờ bạn xác nhận (CHƯA commit) | Pending |
+| 08 | Security (bổ sung) | Security | DONE, chờ bạn xác nhận (CHƯA commit) | Pending |
+| 09 | Performance / Concurrency Testing (bổ sung) | Java Testing | DONE, chờ bạn xác nhận (CHƯA commit) | Pending |
 
 ---
 
@@ -338,6 +343,158 @@ Có unit test tự động cho logic nghiệp vụ, gồm trường hợp đúng
 
 ---
 
+## TASK 07: REST API (bổ sung sau Task 06)
+
+#### 1. Original Requirement
+Thêm API cho project (project trước đó chỉ có giao diện console). Đây là task bổ sung ngoài 6 task chính; không đổi trạng thái của Task 01–06.
+
+#### 2. Skill Applied
+Java SE (HTTP, JSON, xử lý lỗi) và Software Design (thêm lớp giao diện mới mà không sửa nghiệp vụ).
+
+#### 3. Objective
+Cho phép đăng ký member, thêm/tìm sách, mượn, trả, xem quá hạn qua HTTP/JSON, dùng đúng các service hiện có.
+
+#### 4. Work Performed
+- Package mới `com.library.api` (`ApiServer`, `Dtos`, `Json`) và `ApiMain` (cửa vào thứ hai). Không sửa file Java nào của Task 01–06; `pom.xml` thêm Gson 2.10.1 và một execution `api` cho `exec:java`. (Đúng tại thời điểm Task 07; Task 09 sau đó có sửa `LoanRepository`, `JdbcLoanRepository`, `BorrowServiceImpl` để vá lỗi race, xem Task 09.)
+- 7 endpoint, ánh xạ exception → mã HTTP (400/404/409/405/500) trong `ApiServer.statusOf`.
+- 19 test gọi HTTP thật trên cổng trống với repository giả; chạy thật với MySQL bằng `curl`.
+
+#### 5. Implementation Details
+| Thành phần | Nội dung |
+|---|---|
+| `api/ApiServer.java` | `HttpServer` của JDK, chỉ dùng interface service + domain + exception; nghe `127.0.0.1` |
+| `api/Dtos.java` | request/response dạng record, JSON không phụ thuộc trực tiếp vào domain |
+| `ApiMain.java` | composition root thứ hai (wiring giống `Main`); nạp driver MySQL tường minh |
+| `docs/API.md` | endpoint, mã lỗi, thiết kế, giới hạn |
+
+#### 6. Results
+- `mvn test`: khi hoàn thành Task 07 là 88 test (69 cũ + 19 mới); sau Task 08 và 09 là **104 test, 0 failure, 0 error** (xem Task 08, 09). API sau đó được bổ sung API key (Task 08) và thread pool (Task 09); `docs/API.md` mô tả bản hiện tại.
+- Chạy thật với MySQL: đăng ký student, thêm sách, mượn 3 cuốn, cuốn thứ 4 bị 409; trả đúng hạn phạt 0.00; trả lần hai 409; trả loan quá hạn của seed (trả ngày 2026-12-10, trễ 16 ngày) phạt 16000.00; lỗi 400/404/405 đúng như thiết kế; kiểm tra nhất quán `available_copies` đều OK.
+- Mutation thủ công 2 lần (đổi 409→400: 3 test fail; làm lộ message lỗi 500: 1 test fail), khôi phục xong 88/88 pass.
+- Một lỗi gặp khi chạy thật và đã sửa: dưới `mvn exec:java`, handler thread báo "No suitable driver"; sửa bằng `Class.forName` ở `ApiMain`. Unit test không bắt được lỗi này vì dùng repository giả.
+- **Giới hạn:** không có đăng nhập/phân quyền (chỉ localhost); không phân trang, không `PUT`/`DELETE`; không có performance hay concurrency test; không test `ApiMain`; test với MySQL thật chỉ làm bằng tay; ảnh evidence là render từ output thật, không phải ảnh chụp công cụ; Mentor chưa xác nhận yêu cầu có API hay không và phạm vi API.
+
+#### 7. Evidence
+- `evidence/task-07/01-api-register-add-borrow.png`, `02-api-return-overdue-errors.png`, `03-api-tests-pass.png`, `04-listen-and-db-consistency.png`.
+- Text: `api-demo.sh`, `api-demo-output.txt`, `mvn-test-output.txt`, `test-summary.txt`, `mutation-check.txt`, `listen-address.txt`, `db-consistency.txt`.
+- Tài liệu: `docs/API.md`. Source: `src/main/java/com/library/api/`, `ApiMain.java`, `src/test/java/com/library/api/`.
+
+#### 8. Requirement Verification
+| Yêu cầu | Kết quả |
+|---|---|
+| Có API hoạt động | Verified: chạy thật với MySQL (output trong evidence) |
+| Không phá chức năng cũ | Verified: 69 test cũ vẫn pass; lúc đó không sửa file Java cũ (sau này Task 09 có sửa, xem trên) |
+| Test | Verified: 19 test mới + mutation check |
+| Evidence và source | Có – Verified |
+
+#### 9. Mentor Review
+- Review Status: Pending
+- Mentor Feedback: (chưa có)
+- Confirmation Status: Pending
+
+---
+
+## TASK 08: SECURITY (bổ sung theo phản hồi của Mentor)
+
+#### 1. Original Requirement
+Mentor nhắc project cần quan tâm tới security. Task bổ sung ngoài 6 task chính.
+
+#### 2. Skill Applied
+Security (xác thực, kiểm tra đầu vào, chống injection, xử lý secret và lỗi), Java Testing.
+
+#### 3. Objective
+API không còn mở cho mọi người; đầu vào độc hại bị chặn hoặc chỉ được xem như dữ liệu; không lộ thông tin nội bộ; ghi rõ những gì chưa bảo vệ được.
+
+#### 4. Work Performed
+- API key bắt buộc (`X-API-Key`, so sánh thời gian không đổi), key lấy từ biến môi trường `LIBRARY_API_KEY` hoặc tạo ngẫu nhiên cho mỗi lần chạy; key ngắn hơn 16 ký tự thì server không khởi động.
+- Giới hạn body 16 KiB (413), chỉ nhận JSON (415), giới hạn độ dài từng trường bằng kích thước cột DB (400), header `nosniff` và `no-store`, lỗi nội bộ chỉ trả "Internal server error".
+- Rà soát SQL: không có `createStatement`; mọi giá trị người dùng đi qua `?`.
+- 15 test `ApiSecurityTest`, 4 lần mutation check, chạy thật trên MySQL (script `security-demo.sh`).
+
+#### 5. Implementation Details
+| Thành phần | Nội dung |
+|---|---|
+| `api/ApiServer.java` | xác thực, giới hạn, header, ánh xạ lỗi |
+| `ApiMain.java` | lấy key từ môi trường, tạo key ngẫu nhiên khi thiếu |
+| `ApiSecurityTest.java` | 15 test gọi HTTP thật |
+| `docs/SECURITY.md` | bảng rủi ro, biện pháp, evidence và giới hạn |
+
+#### 6. Results
+- 15 test bảo mật pass; mutation check: tắt auth làm 4 test fail, so khớp key theo tiền tố 1 fail, bỏ giới hạn body 1 fail, bỏ kiểm độ dài 1 fail; sau khi khôi phục 104/104 pass.
+- Trên MySQL thật: thiếu hoặc sai key cho 401 (kể cả path lạ); `' OR '1'='1` trả `[]`; `'; DROP TABLE book; --` không làm mất bảng nào (đủ 6 bảng) và được lưu như text thường; `<script>` trong tên được trả về dạng escape trong JSON; body quá lớn 413; text/plain 415; title 300 ký tự 400.
+- Không tìm thấy key demo trong file nào của project hay trong log server.
+- **Giới hạn (nói thẳng):** không HTTPS; một key dùng chung, không user/role, không audit log; không giới hạn tần suất thử key; key được in ra console khi tự tạo; mật khẩu DB lưu text thường trong file local bị gitignore; thư viện chưa quét lỗ hổng; `%`/`_` trong tìm kiếm không escape; chưa ai ngoài học viên review; không dùng công cụ quét bảo mật.
+
+#### 7. Evidence
+- `evidence/task-08/01-security-auth-and-injection.png`, `02-security-input-limits.png`, `03-security-tests-and-mutations.png`, `04-db-after-attacks.png` (render từ output thật, không phải ảnh chụp công cụ).
+- Text: `security-demo.sh`, `security-demo-output.txt`, `db-after-attacks.txt`, `mutation-check.txt`, `mvn-test-output.txt`, `test-summary.txt`.
+- Tài liệu: `docs/SECURITY.md`, `docs/SECURITY_VN.md`.
+
+#### 8. Requirement Verification
+| Yêu cầu | Kết quả |
+|---|---|
+| Có biện pháp bảo mật cụ thể | Verified (xác thực, giới hạn đầu vào, injection, lỗi) |
+| Có test và evidence | Verified (15 test, chạy thật trên MySQL) |
+| Nêu rõ phần chưa làm | Có – trong mục 6 và `docs/SECURITY.md` |
+
+#### 9. Mentor Review
+- Review Status: Pending
+- Mentor Feedback: (chưa có)
+- Confirmation Status: Pending
+
+---
+
+## TASK 09: PERFORMANCE & CONCURRENCY TESTING (bổ sung theo phản hồi của Mentor)
+
+#### 1. Original Requirement
+Mentor nhắc project cần test performance. Task bổ sung ngoài 6 task chính.
+
+#### 2. Skill Applied
+Java Testing (kiểm thử hiệu năng và đồng thời), Database Design (index, EXPLAIN).
+
+#### 3. Objective
+Đo tốc độ SQL và API với dữ liệu lớn, thử các tình huống đồng thời trên MySQL thật, sửa những lỗi đo được và ghi rõ những gì chưa đo.
+
+#### 4. Work Performed
+- Nạp 10.004 sách, 20.003 member, 500.004 loan vào `library_db`; đo đúng câu SQL của repository bằng `PerfSql.java` (EXPLAIN + trung vị 30 lần), sau đó tạo lại database từ `schema.sql` và `seed.sql`.
+- Đo tải API (`ApiLoad.java`): 1, 10, 50 client.
+- Thử đồng thời: 30 member mượn cuốn cuối cùng; một student gửi 10 yêu cầu mượn cùng lúc.
+
+#### 5. Implementation Details
+| Thành phần | Nội dung |
+|---|---|
+| `evidence/task-09/PerfSql.java`, `ApiLoad.java` | công cụ đo (ngoài `src/`) |
+| `api/ApiServer.java` | thêm thread pool 16 worker |
+| `repository/LoanRepository.java`, `repository/jdbc/JdbcLoanRepository.java`, `service/impl/BorrowServiceImpl.java` | sửa race giới hạn mượn: khóa dòng member + đếm loan trong transaction |
+| `docs/PERFORMANCE.md` | số liệu, phát hiện và giới hạn |
+
+#### 6. Results
+- **Phát hiện 1 (đính chính Task 02):** truy vấn quá hạn mất 80 ms vì quét toàn bảng; `idx_loan_due_date` không được dùng (gần như mọi loan có `due_date < hôm nay`). Index ghép `(return_date, due_date)` giảm còn 3,8 ms. **Chưa áp dụng vào `schema.sql`** (quyết định của chủ project); đã ghi đính chính vào `docs/DATABASE_DESIGN*.md`.
+- **Phát hiện 2:** `HttpServer` mặc định xử lý từng request một; thêm pool 16 thread: tìm sách với 10 client từ 247 lên 1237 req/s, p95 với 50 client từ 1086 ms xuống 43 ms.
+- **Phát hiện 3 (lỗi thật, trong code Task 03):** một Student (giới hạn 3) gửi 10 yêu cầu mượn đồng thời và nhận 9 loan (database có 9 loan chưa trả). Đã sửa bằng cách kiểm lại giới hạn trong transaction sau khi khóa dòng member; chạy lại 3 lần: mỗi lần đúng 3 thành công, 7 bị từ chối. Cuốn cuối cùng: 30 người mượn cùng lúc, đúng 1 thành công (trước và sau khi sửa).
+- Sửa lỗi này đổi chữ ký `LoanRepository.saveBorrow(loan, maxActiveLoans)`, nên Task 03 (đã commit) có thay đổi; thêm 1 unit test kiểm service truyền đúng giới hạn của Member. Tổng **104 test, 0 failure**.
+- **Giới hạn:** số liệu từ một máy, một lần chạy; script chạy tay, không nằm trong `mvn test`; race chỉ được chứng minh bằng phép thử trên MySQL thật (không có test tự động); chưa có connection pool; `GET /books` và `/loans/overdue` vẫn không phân trang (trả 1,1 MB và 555 KB ở quy mô thử); chưa thử soak test hay nhiều user khác nhau; chưa thử các race khác (ví dụ hai lần trả cùng một loan).
+
+#### 7. Evidence
+- `evidence/task-09/01-sql-timing-and-explain.png`, `02-api-load-before-after.png`, `03-member-limit-race-before-fix.png`, `04-race-after-fix.png` (render từ output thật).
+- Text: `sql-timing.txt`, `api-load-baseline.txt`, `api-load-after.txt`, `concurrency-probe-before-fix.txt`, `concurrency-probe-after-fix.txt`, `member-limit-race-sql-before-fix.txt`, `member-limit-race-sql-after-fix.txt`, `PerfSql.java`, `ApiLoad.java`.
+- Tài liệu: `docs/PERFORMANCE.md`, `docs/PERFORMANCE_VN.md`.
+
+#### 8. Requirement Verification
+| Yêu cầu | Kết quả |
+|---|---|
+| Có test performance | Verified: SQL (EXPLAIN + thời gian) và API (thông lượng, độ trễ) |
+| Test đồng thời | Verified: hai phép thử trên MySQL thật, một lỗi thật được tìm thấy và sửa |
+| Không phá chức năng cũ | Verified: 104 test pass; demo API chạy lại sau khi sửa |
+| Nêu rõ phần chưa làm | Có – mục 6 |
+
+#### 9. Mentor Review
+- Review Status: Pending
+- Mentor Feedback: (chưa có)
+- Confirmation Status: Pending
+
+---
+
 ## FINAL REQUIREMENT VERIFICATION
 
 Kiểm tra ngày 2026-12-08, output trong `evidence/final-check.txt`. Cột "Kết quả" chỉ ghi Verified khi có bằng chứng kiểm được; phần phụ thuộc Mentor ghi rõ là chưa có.
@@ -350,7 +507,7 @@ Kiểm tra ngày 2026-12-08, output trong `evidence/final-check.txt`. Cột "K�
 | 4 | Mỗi task ghi rõ skill, nội dung thực hiện, kết quả | Verified | Cả 6 task có đủ 9/9 mục (đếm tự động) |
 | 5 | Evidence cho từng task | Verified (có lưu ý) | 2/5/4/4/5/4 ảnh cho task 01–06 cùng file text. Ảnh Workbench (task-02) là chụp thật; các ảnh còn lại render từ output thật của lệnh, không phải ảnh IDE |
 | 6 | Source code | Verified | Git repo `main`, 7 commit (6 task + 1 commit bổ sung screenshot Task 01), đã push; `db.properties` không bị track, password không có trong file tracked |
-| 7 | Chạy / test được | Verified | `mvn test`: 69 test, 0 failure; demo chạy trên MySQL ở Task 03–05 |
+| 7 | Chạy / test được | Verified | `mvn test`: 104 test (70 nghiệp vụ + 34 API/bảo mật), 0 failure; demo chạy trên MySQL ở Task 03–05, API ở Task 07, bảo mật ở Task 08, tải và đồng thời ở Task 09 |
 | 8 | Có documentation | Verified | `README.md`, `docs/` (5 file) |
 | 9 | **Mentor review và xác nhận** | **CHƯA CÓ** | Cả 6 task đang Pending. Chỉ Mentor mới điền; không tự xác nhận |
 

@@ -53,7 +53,7 @@ public class BorrowServiceImpl implements BorrowService {
 
         LocalDate today = LocalDate.now(clock);
         Loan loan = new Loan(0, bookId, memberId, today, member.dueDateFrom(today));
-        return loanRepository.saveBorrow(loan);
+        return loanRepository.saveBorrow(loan, member.getMaxBooks());
     }
 
     @Override

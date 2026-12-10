@@ -109,6 +109,15 @@ class BorrowServiceTest {
     }
 
     @Test
+    void borrow_passesTheMemberTypeLimitToTheRepositoryGuard() {
+        // The repository re-checks the limit inside its transaction (Task 09 race fix); the number must come from Member.
+        service.borrowBook(1, 1);
+        assertEquals(3, loans.lastMaxActiveLoans);   // Student
+        service.borrowBook(2, 2);
+        assertEquals(5, loans.lastMaxActiveLoans);   // Teacher
+    }
+
+    @Test
     void borrow_teacherFourthBook_allowed_sixthRejected() {
         for (int book = 1; book <= 5; book++) {
             service.borrowBook(2, book);

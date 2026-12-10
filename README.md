@@ -45,6 +45,8 @@ Main (composition root)
          └─ repository  interface;  repository.jdbc: SQL/JDBC
 exception, util (ConnectionProvider, DatabaseConnection)
 ```
+Có thêm cửa vào thứ hai: `ApiMain` → `api` (ApiServer) → cùng các `service` ở trên (xem `docs/API.md`).
+
 Quy tắc: `domain` không import package khác của project; `service`/`app` không import `repository.jdbc` hay `java.sql`; SQL chỉ nằm trong `repository.jdbc`.
 
 ## Skill và task
@@ -56,10 +58,22 @@ Quy tắc: `domain` không import package khác của project; `service`/`app` k
 | 04 | SOLID Principles | Refactor SRP / DIP, rà soát 5 nguyên tắc | `docs/SOLID_REVIEW.md` |
 | 05 | Software Design Patterns | Strategy (phạt), Factory (tạo Member) | `docs/DESIGN_PATTERNS.md` |
 | 06 | Java Testing | 69 unit test JUnit 5, fake repository, Clock cố định | `docs/TESTING.md` |
+| 07 | REST API (bổ sung) | HTTP API trên cùng service, 19 test gọi HTTP thật | `docs/API.md` |
+| 08 | Security (bổ sung) | API key, giới hạn đầu vào, thử SQL injection trên MySQL thật, 15 test | `docs/SECURITY.md` |
+| 09 | Performance / concurrency (bổ sung) | EXPLAIN trên 500k loan, tải API, tìm và sửa lỗi race giới hạn mượn | `docs/PERFORMANCE.md` |
 
 Mỗi file trong `docs/` có bản tiếng Việt tương ứng (`*_VN.md`, ví dụ `docs/SOLID_REVIEW_VN.md`); bản tiếng Anh là bản gốc.
 
-Báo cáo từng task và bảng đối chiếu yêu cầu: `TASK_COMPLETION_REPORT.md`. Bằng chứng: `evidence/task-01` … `task-06`.
+## Chạy REST API (Task 07)
+```bash
+export LIBRARY_API_KEY=<ít nhất 16 ký tự, tự đặt, không commit>
+mvn exec:java@api                    # http://127.0.0.1:8080/api  (chỉ localhost)
+curl -H "X-API-Key: $LIBRARY_API_KEY" http://127.0.0.1:8080/api/books
+curl -X POST -H "X-API-Key: $LIBRARY_API_KEY" -H 'Content-Type: application/json' -d '{"memberId":1,"bookId":2}' http://127.0.0.1:8080/api/loans
+```
+Mọi request cần header `X-API-Key` (không có thì 401). Endpoint, mã lỗi và giới hạn: `docs/API.md`; bảo mật: `docs/SECURITY.md`; hiệu năng và đồng thời: `docs/PERFORMANCE.md`. Tổng số test hiện tại: 104 (70 test nghiệp vụ + 34 test API/bảo mật). Các bản `*_VN.md` tương ứng đều có.
+
+Báo cáo từng task và bảng đối chiếu yêu cầu: `TASK_COMPLETION_REPORT.md`. Bằng chứng: `evidence/task-01` … `task-09`.
 
 ## Giới hạn đã biết
 - Test tự động không bao gồm JDBC/SQL, transaction, đồng thời và console UI (kiểm bằng chạy demo).

@@ -60,6 +60,7 @@ erDiagram
 - **Constraints in the database, not only in Java:** UNIQUE, CHECK, FK and NOT NULL protect data even if application code has a bug.
 - **No cascade on `loan`:** members and books with loan history cannot be deleted, so history is preserved.
 - **Indexes:** on `loan(member_id)`, `loan(book_id)`, `loan(due_date)` for "loans of a member", "loans of a book" and "overdue" queries. PK and UNIQUE columns are indexed automatically.
+  - **Correction (Task 09):** measured on 500,004 loans, `idx_loan_due_date` is **not** used by the overdue query (`return_date IS NULL AND due_date < ?`): 80 ms full scan. A composite index `(return_date, due_date)` brings it to 3.8 ms. Not applied to `schema.sql` yet; see `docs/PERFORMANCE.md`.
 - **`available_copies` is stored (denormalized)** instead of computed from `loan` each time. It is a deliberate trade-off for simple, fast reads; the service layer must update it together with the loan (Task 03).
 - **`fine_amount` is stored on `loan`** when the book is returned, so a later change of fine rules does not alter historical data.
 

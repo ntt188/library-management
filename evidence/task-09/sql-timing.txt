@@ -1,0 +1,30 @@
+# Task 09: SQL timing on 10,004 books / 20,003 members / 500,004 loans (5,001 overdue). 2026-12-10 15:22
+# MySQL 8.2 local, JDBC, 30 timed runs after 5 warm-ups per query
+rows in book: 10004
+rows in member: 20003
+rows in loan: 500004
+
+== A. With the indexes from schema.sql (statistics refreshed with ANALYZE TABLE) ==
+  EXPLAIN: type=ALL key=null rows(estimate)=498834 Extra=Using where; Using filesort
+A1 overdue loans, indexes of schema.sql                    rows=5001   median=   80.09 ms  max=   96.34 ms
+  EXPLAIN: type=ref key=idx_loan_member rows(estimate)=25 Extra=Using where
+A2 active loans of one member (idx_loan_member)            rows=0      median=    0.26 ms  max=    0.35 ms
+  EXPLAIN: type=ALL key=null rows(estimate)=9718 Extra=Using where; Using filesort
+A3 book search title LIKE '%Perf Book 77%'                 rows=111    median=    3.11 ms  max=    3.32 ms
+  EXPLAIN: type=const key=uq_book_isbn rows(estimate)=1 Extra=Using index
+A4 ISBN exists check (UNIQUE index)                        rows=1      median=    0.18 ms  max=    0.34 ms
+
+== B. Same overdue query with idx_loan_due_date DROPPED (experiment, index is re-created after) ==
+  EXPLAIN: type=ALL key=null rows(estimate)=498834 Extra=Using where; Using filesort
+B1 overdue loans, no due_date index                        rows=5001   median=   79.31 ms  max=   81.67 ms
+
+== C. After re-creating the index ==
+  EXPLAIN: type=ALL key=null rows(estimate)=498834 Extra=Using where; Using filesort
+C1 overdue loans, due_date index re-created                rows=5001   median=   80.05 ms  max=   82.67 ms
+
+== E. Experiment: composite index (return_date, due_date), dropped again afterwards ==
+  EXPLAIN: type=range key=idx_exp_open_due rows(estimate)=5001 Extra=Using index condition
+E1 overdue loans with (return_date, due_date)              rows=5001   median=    3.81 ms  max=    4.70 ms
+
+== D. Cost of opening a JDBC connection (the app opens one per query: no pool) ==
+D1 open + close one connection                             median=    0.99 ms  max=    6.93 ms

@@ -30,3 +30,7 @@ Tôi cố ý phá code chính ba lần (`evidence/task-06/mutation-check.txt`): 
 - **Fake không phải database:** transaction thật (commit/rollback, guard `available_copies > 0`) và concurrency **chưa** được test.
 - **Không có con số coverage:** JaCoCo chưa được cấu hình nên tôi không nêu phần trăm.
 - Mutation check làm thủ công (3 lần), không dùng công cụ tự động như PIT.
+
+
+## Bổ sung sau này (Task 07-09)
+Sau khi viết tài liệu này, project có thêm `ApiServerTest` (19 test), `ApiSecurityTest` (15) và một test mới trong `BorrowServiceTest`, nên `mvn test` hiện chạy **104 test**. Các phép thử hiệu năng và đồng thời là script chạy tay, không nằm trong `mvn test` (xem `docs/PERFORMANCE_VN.md`). Giới hạn "không có test đồng thời" ở trên vẫn đúng với test tự động.

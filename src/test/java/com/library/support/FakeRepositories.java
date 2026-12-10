@@ -74,14 +74,20 @@ public final class FakeRepositories {
         private final FakeBookRepository books;
         private int nextId = 1;
         public int saveBorrowCalls;
+        /** The limit the service passed to the last saveBorrow call. */
+        public int lastMaxActiveLoans;
 
         public FakeLoanRepository(FakeBookRepository books) { this.books = books; }
 
         /** Adds an existing loan without touching stock (test setup). */
         public Loan add(Loan l) { loans.put(l.getId(), l); return l; }
 
-        @Override public Loan saveBorrow(Loan l) {
+        @Override public Loan saveBorrow(Loan l, int maxActiveLoans) {
             saveBorrowCalls++;
+            lastMaxActiveLoans = maxActiveLoans;
+            if (findActiveByMemberId(l.getMemberId()).size() >= maxActiveLoans) {
+                throw new com.library.exception.BorrowLimitExceededException("limit " + maxActiveLoans);
+            }
             Loan saved = new Loan(nextId++, l.getBookId(), l.getMemberId(), l.getBorrowDate(), l.getDueDate());
             loans.put(saved.getId(), saved);
             int avail = books.books.get(l.getBookId()).getAvailableCopies();

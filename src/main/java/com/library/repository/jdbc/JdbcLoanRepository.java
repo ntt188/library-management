@@ -2,6 +2,7 @@ package com.library.repository.jdbc;
 
 import com.library.domain.Loan;
 import com.library.exception.BookNotAvailableException;
+import com.library.exception.BorrowLimitExceededException;
 import com.library.exception.DataAccessException;
 import com.library.repository.LoanRepository;
 import com.library.util.ConnectionProvider;
@@ -28,7 +29,7 @@ public class JdbcLoanRepository implements LoanRepository {
     }
 
     @Override
-    public Loan saveBorrow(Loan loan) {
+    public Loan saveBorrow(Loan loan, int maxActiveLoans) {
         String insert = "INSERT INTO loan (book_id, member_id, borrow_date, due_date) VALUES (?, ?, ?, ?)";
         // The "available_copies > 0" guard stops two members taking the last copy at the same time.
         String decrease = "UPDATE book SET available_copies = available_copies - 1 WHERE id = ? AND available_copies > 0";
@@ -36,6 +37,14 @@ public class JdbcLoanRepository implements LoanRepository {
             conn.setAutoCommit(false);
             try (PreparedStatement psLoan = conn.prepareStatement(insert, Statement.RETURN_GENERATED_KEYS);
                  PreparedStatement psBook = conn.prepareStatement(decrease)) {
+                // Lock the member row first: concurrent borrows of the same member now wait for each other,
+                // so the count below is always up to date (without this, 10 parallel requests got 9 loans, limit 3).
+                int open = lockMemberAndCountOpenLoans(conn, loan.getMemberId());
+                if (open >= maxActiveLoans) {
+                    conn.rollback();
+                    throw new BorrowLimitExceededException("Member " + loan.getMemberId() + " already has " + open
+                            + " unreturned loans (limit " + maxActiveLoans + ")");
+                }
                 psBook.setInt(1, loan.getBookId());
                 if (psBook.executeUpdate() == 0) {
                     conn.rollback();
@@ -59,6 +68,21 @@ public class JdbcLoanRepository implements LoanRepository {
             }
         } catch (SQLException e) {
             throw new DataAccessException("Cannot save borrow: " + e.getMessage(), e);
+        }
+    }
+
+    /** SELECT ... FOR UPDATE on the member row, then counts that member's unreturned loans (same transaction). */
+    private int lockMemberAndCountOpenLoans(Connection conn, int memberId) throws SQLException {
+        try (PreparedStatement lock = conn.prepareStatement("SELECT id FROM member WHERE id = ? FOR UPDATE");
+             PreparedStatement count = conn.prepareStatement(
+                     "SELECT COUNT(*) FROM loan WHERE member_id = ? AND return_date IS NULL")) {
+            lock.setInt(1, memberId);
+            lock.executeQuery().close();
+            count.setInt(1, memberId);
+            try (ResultSet rs = count.executeQuery()) {
+                rs.next();
+                return rs.getInt(1);
+            }
         }
     }
 

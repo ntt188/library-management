@@ -28,3 +28,7 @@ I broke production code on purpose three times (`evidence/task-06/mutation-check
 - **Fakes are not the database:** the real transaction (commit/rollback, `available_copies > 0` guard) and concurrency are **not** tested.
 - **No coverage number:** JaCoCo is not configured, so I do not claim a percentage.
 - The mutation check was manual (3 mutations), not an automated tool such as PIT.
+
+
+## Later additions (Tasks 07-09)
+After this document was written the project gained `ApiServerTest` (19 tests), `ApiSecurityTest` (15) and one more `BorrowServiceTest` case, so `mvn test` now runs **104 tests**. Performance and concurrency probes are hand-run scripts, not part of `mvn test` (see `docs/PERFORMANCE.md`). The limit "no concurrency tests" below still holds for automated tests.

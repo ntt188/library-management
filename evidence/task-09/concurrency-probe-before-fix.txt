@@ -1,0 +1,6 @@
+# Concurrency probes against real MySQL through the API (16 worker threads). 2026-12-10 15:23
+30 members borrow the ONLY copy of book 16388 at the same time -> status counts {201=1, 409=29}
+book after: [{"id":16388,"title":"Race last copy 20515","isbn":"RACE-20515","categoryId":1,"totalCopies":1,"availableCopies":0}]
+
+ONE student (limit 3) sends 10 borrow requests for 10 different books at the same time -> status counts {201=9, 409=1}
+member id=32801; the database is checked separately with SQL

@@ -1,0 +1,9 @@
+# SQL check after the fix: open loans accepted per 'Limit racer' student (limit 3). The first row is the run BEFORE the fix.
++-----------+-------------+-------------+------------+
+| member_id | name        | member_type | open_loans |
++-----------+-------------+-------------+------------+
+|     32801 | Limit racer | STUDENT     |          9 |
+|     32802 | Limit racer | STUDENT     |          3 |
+|     32803 | Limit racer | STUDENT     |          3 |
+|     32804 | Limit racer | STUDENT     |          3 |
++-----------+-------------+-------------+------------+

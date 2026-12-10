@@ -1,0 +1,6 @@
+# SQL check after the member-limit probe (ONE student, limit 3): how many open loans did the database accept?
++-----------+-------------+-------------+------------+
+| member_id | name        | member_type | open_loans |
++-----------+-------------+-------------+------------+
+|     32801 | Limit racer | STUDENT     |          9 |
++-----------+-------------+-------------+------------+
