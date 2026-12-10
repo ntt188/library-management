@@ -1,0 +1,14 @@
+Manual mutation check for the API tests (2026-12-10). Each change was made to src/main/java/com/library/api/ApiServer.java,
+the tests were run, then the file was restored from a backup (diff against the backup was empty afterwards).
+
+Mutation 1: every "return 409" in statusOf() changed to "return 400"
+  -> mvn test -Dtest=ApiServerTest : Tests run: 19, Failures: 3
+     postLoan_fourthBookForStudent_returns409      expected 409 but was 400
+     postLoan_noCopyLeft_returns409                expected 409 but was 400
+     returnLoan_onTime_..._thenSecondReturnIs409   expected 409 but was 400
+
+Mutation 2: the 500 response text "Internal server error" replaced by e.toString() (leaks the internal message)
+  -> mvn test -Dtest=ApiServerTest : Tests run: 19, Failures: 1
+     unexpectedFailure_returns500_withoutLeakingInternals
+
+After restoring: mvn test -> Tests run: 88, Failures: 0, Errors: 0 (BUILD SUCCESS)

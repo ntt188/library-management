@@ -1,0 +1,3 @@
+# lsof: which address does the API listen on? (server pid 42697)
+COMMAND  TYPE NAME
+java IPv6 127.0.0.1:8089 (LISTEN)

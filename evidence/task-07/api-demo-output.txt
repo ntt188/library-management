@@ -1,0 +1,112 @@
+
+### 1. List members (seed data)
+$ GET /members 
+[{"id":1,"name":"Nguyen Van A","email":"a.nguyen@example.com","type":"STUDENT","maxBooks":3,"loanDays":14,"joinedDate":"2026-01-10"},{"id":2,"name":"Tran Thi B","email":"b.tran@example.com","type":"TEACHER","maxBooks":5,"loanDays":30,"joinedDate":"2026-02-15"},{"id":3,"name":"Le Van C","email":"c.le@example.com","type":"STUDENT","maxBooks":3,"loanDays":14,"joinedDate":"2026-03-20"}]
+HTTP 200
+
+### 2. Search books by title
+$ GET /books?title=clean 
+[{"id":2,"title":"Clean Code","isbn":"9780132350884","categoryId":3,"totalCopies":2,"availableCopies":1}]
+HTTP 200
+
+### 3. Register a student
+$ POST /members {"name":"Pham Thi D","email":"d.api@example.com","type":"student"}
+{"id":4,"name":"Pham Thi D","email":"d.api@example.com","type":"STUDENT","maxBooks":3,"loanDays":14,"joinedDate":"2026-12-10"}
+HTTP 201
+
+### 4. Register again with the same email -> rejected
+$ POST /members {"name":"Pham Thi D","email":"d.api@example.com","type":"student"}
+{"error":"Email d.api@example.com is already registered"}
+HTTP 400
+
+### 5. Add 4 books with 5 copies each
+$ POST /books {"title":"API Book 1","isbn":"API-0001","categoryId":1,"copies":5}
+{"id":5,"title":"API Book 1","isbn":"API-0001","categoryId":1,"totalCopies":5,"availableCopies":5}
+HTTP 201
+
+### 5b.
+$ POST /books {"title":"API Book 2","isbn":"API-0002","categoryId":1,"copies":5}
+{"id":6,"title":"API Book 2","isbn":"API-0002","categoryId":1,"totalCopies":5,"availableCopies":5}
+HTTP 201
+
+### 5c.
+$ POST /books {"title":"API Book 3","isbn":"API-0003","categoryId":1,"copies":5}
+{"id":7,"title":"API Book 3","isbn":"API-0003","categoryId":1,"totalCopies":5,"availableCopies":5}
+HTTP 201
+
+### 5d.
+$ POST /books {"title":"API Book 4","isbn":"API-0004","categoryId":1,"copies":5}
+{"id":8,"title":"API Book 4","isbn":"API-0004","categoryId":1,"totalCopies":5,"availableCopies":5}
+HTTP 201
+
+### 6. Same ISBN again -> rejected
+$ POST /books {"title":"Dup","isbn":"API-0001","categoryId":1,"copies":1}
+{"error":"A book with ISBN API-0001 already exists"}
+HTTP 400
+
+(new member id=4, first new book id=5)
+
+### 7. Borrow book 5 (limit for STUDENT is 3)
+$ POST /loans {"memberId":4,"bookId":5}
+{"id":5,"bookId":5,"memberId":4,"borrowDate":"2026-12-10","dueDate":"2026-12-24","fineAmount":0}
+HTTP 201
+
+### 7. Borrow book 6 (limit for STUDENT is 3)
+$ POST /loans {"memberId":4,"bookId":6}
+{"id":6,"bookId":6,"memberId":4,"borrowDate":"2026-12-10","dueDate":"2026-12-24","fineAmount":0}
+HTTP 201
+
+### 7. Borrow book 7 (limit for STUDENT is 3)
+$ POST /loans {"memberId":4,"bookId":7}
+{"id":7,"bookId":7,"memberId":4,"borrowDate":"2026-12-10","dueDate":"2026-12-24","fineAmount":0}
+HTTP 201
+
+### 8. Fourth borrow -> blocked by the member limit
+$ POST /loans {"memberId":4,"bookId":8}
+{"error":"Pham Thi D already borrows 3 books (limit for STUDENT is 3)"}
+HTTP 409
+
+### 9. Return the first new loan on time
+$ POST /loans/5/return 
+{"id":5,"bookId":5,"memberId":4,"borrowDate":"2026-12-10","dueDate":"2026-12-24","returnDate":"2026-12-10","fineAmount":0.00}
+HTTP 200
+
+### 10. Return it again -> rejected
+$ POST /loans/5/return 
+{"error":"Loan 5 was already returned on 2026-12-10"}
+HTTP 409
+
+### 11. List overdue loans
+$ GET /loans/overdue 
+[{"id":4,"bookId":2,"memberId":1,"borrowDate":"2026-11-10","dueDate":"2026-11-24","fineAmount":0.00}]
+HTTP 200
+
+### 12. Return the overdue seed loan 4 (fine = days late x 1000 for a student)
+$ POST /loans/4/return 
+{"id":4,"bookId":2,"memberId":1,"borrowDate":"2026-11-10","dueDate":"2026-11-24","returnDate":"2026-12-10","fineAmount":16000.00}
+HTTP 200
+
+### 13. Unknown member -> 404
+$ POST /loans {"memberId":999,"bookId":5}
+{"error":"Member 999 not found"}
+HTTP 404
+
+### 14. Missing field -> 400
+$ POST /loans {"bookId":1}
+{"error":"memberId is required"}
+HTTP 400
+
+### 15. Broken JSON -> 400
+$ POST /members {not json
+{"error":"Invalid request body or path"}
+HTTP 400
+
+### 16. Unknown path -> 404
+$ GET /nothing 
+{"error":"No such endpoint: /api/nothing"}
+HTTP 404
+
+### 17. Wrong method -> 405
+$ DELETE /books 
+{"error":"Method not allowed"}
+HTTP 405
