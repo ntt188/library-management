@@ -61,6 +61,7 @@ Quy tắc: `domain` không import package khác của project; `service`/`app` k
 | 07 | REST API (bổ sung) | HTTP API trên cùng service, 19 test gọi HTTP thật | `docs/API.md` |
 | 08 | Security (bổ sung) | API key, giới hạn đầu vào, thử SQL injection trên MySQL thật, 15 test | `docs/SECURITY.md` |
 | 09 | Performance / concurrency (bổ sung) | EXPLAIN trên 500k loan, tải API, tìm và sửa lỗi race giới hạn mượn | `docs/PERFORMANCE.md` |
+| – | Chiến lược test (tổng hợp) | các tầng test, bản đồ rủi ro → test, phần chưa test | `docs/TEST_STRATEGY.md` |
 
 Mỗi file trong `docs/` có bản tiếng Việt tương ứng (`*_VN.md`, ví dụ `docs/SOLID_REVIEW_VN.md`); bản tiếng Anh là bản gốc.
 
