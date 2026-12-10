@@ -5,7 +5,8 @@ import java.util.*;
 /**
  * Task 09 helper (not part of src/): times the exact SQL used by the repositories on a large data set.
  * Reads db.properties for the connection (nothing is printed from it).
- * Usage: java -cp <mysql-connector-jar>:evidence/task-09 PerfSql src/main/resources/db.properties
+ * Usage: java -cp <mysql-connector-jar>:evidence/task-09 PerfSql src/main/resources/db.properties [after]
+ * No second argument = the schema BEFORE the index fix (idx_loan_due_date); "after" = schema.sql with idx_loan_open_due.
  */
 public class PerfSql {
     static Connection conn;
@@ -64,6 +65,28 @@ public class PerfSql {
         run("A3 book search title LIKE '%Perf Book 77%'", search, "%Perf Book 77%");
         run("A4 ISBN exists check (UNIQUE index)", byIsbn, "PERF-005000");
 
+        if (a.length > 1 && a[1].equals("after")) { // schema.sql already contains idx_loan_open_due (return_date, due_date)
+            System.out.println("\n== B. Control: idx_loan_open_due DROPPED (experiment, re-created after) ==");
+            try (Statement s = conn.createStatement()) { s.execute("ALTER TABLE loan DROP INDEX idx_loan_open_due"); }
+            try {
+                run("B1 overdue loans, composite index dropped", overdue, today);
+            } finally {
+                try (Statement s = conn.createStatement()) { s.execute("ALTER TABLE loan ADD INDEX idx_loan_open_due (return_date, due_date)"); s.execute("ANALYZE TABLE loan"); }
+            }
+            System.out.println("\n== C. After re-creating the index ==");
+            run("C1 overdue loans, composite index re-created", overdue, today);
+            System.out.println("\n== D. Cost of opening a JDBC connection (the app opens one per query: no pool) ==");
+            long[] tt = new long[20];
+            for (int i = 0; i < 20; i++) {
+                long s0 = System.nanoTime();
+                try (Connection c = DriverManager.getConnection(p.getProperty("db.url"), p.getProperty("db.username"), p.getProperty("db.password"))) { c.isValid(1); }
+                tt[i] = (System.nanoTime() - s0) / 1000;
+            }
+            Arrays.sort(tt);
+            System.out.printf("%-58s median=%8.2f ms  max=%8.2f ms%n", "D1 open + close one connection", tt[10] / 1000.0, tt[19] / 1000.0);
+            conn.close();
+            return;
+        }
         System.out.println("\n== B. Same overdue query with idx_loan_due_date DROPPED (experiment, index is re-created after) ==");
         try (Statement s = conn.createStatement()) { s.execute("ALTER TABLE loan DROP INDEX idx_loan_due_date"); }
         try {

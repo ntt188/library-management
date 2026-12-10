@@ -6,7 +6,7 @@ Mọi số liệu đo trên một máy local (MySQL 8.2, Java 17, JDBC, chưa c�
 
 Công cụ (không thuộc `src/`): `evidence/task-09/PerfSql.java` (đo SQL và `EXPLAIN`) và `evidence/task-09/ApiLoad.java` (tải HTTP và thử đồng thời). Dữ liệu cho test SQL: 10.004 sách, 20.003 member, 500.004 loan (5.001 chưa trả), nạp bằng recursive CTE vào `library_db`, sau đó database được tạo lại từ `schema.sql` và `seed.sql`.
 
-## 1. Tốc độ SQL (`evidence/task-09/sql-timing.txt`)
+## 1. Tốc độ SQL (`evidence/task-09/sql-timing-before-index-fix.txt`)
 Trung vị của 30 lần chạy, đúng câu SQL của repository:
 | Truy vấn | Kế hoạch (`EXPLAIN`) | Trung vị |
 |---|---|---|
@@ -17,7 +17,7 @@ Trung vị của 30 lần chạy, đúng câu SQL của repository:
 | Loan quá hạn với index thử nghiệm `(return_date, due_date)` | `range` trên index mới | **3,8 ms (nhanh khoảng 20 lần)** |
 
 **Phát hiện đính chính một nhận định trước đó:** `docs/DATABASE_DESIGN.md` nói `idx_loan_due_date` phục vụ truy vấn quá hạn. Với 500k dòng thì không: gần như mọi loan đều có `due_date < hôm nay`, nên index đó chọn gần hết bảng và optimizer chọn quét toàn bảng là đúng. Điều kiện chọn lọc thật sự là `return_date IS NULL`. Bỏ `idx_loan_due_date` không đổi gì (79 ms), tạo lại cũng không đổi (80 ms).
-Index ghép `(return_date, due_date)` giải quyết được. **Chưa áp dụng vào `schema.sql`** (đổi schema là quyết định của chủ project); index thử nghiệm đã được xóa sau khi đo.
+Index ghép `(return_date, due_date)` giải quyết được. **Hiện đã nằm trong `schema.sql`** với tên `idx_loan_open_due` (thay cho `idx_loan_due_date`). Đo lại với schema mới trên cùng dữ liệu (`evidence/task-09/sql-timing-after-index-fix.txt`): truy vấn quá hạn **4,3 ms** (`range` trên index mới); đối chứng khi bỏ index 78,6 ms; tạo lại 4,2 ms.
 Không thể bỏ index của member và sách để so sánh vì foreign key cần chúng.
 
 Mở một kết nối JDBC tốn khoảng 1 ms; code mở một kết nối cho mỗi truy vấn (không có pool), ổn ở quy mô này nhưng là giới hạn khi tải nặng.
@@ -48,5 +48,5 @@ Con số lấy từ `Member.getMaxBooks()`, và một unit test kiểm tra servi
 - Chưa thử tải với nhiều user khác nhau, chạy dài (soak test), hay kết quả lớn hơn các kích thước trên.
 - Kết quả từ một máy và một lần chạy; không so sánh thống kê giữa các lần, không dùng profiler.
 - Các phép thử là script chạy tay, không nằm trong `mvn test`.
-- Không có connection pool, không phân trang, chưa áp dụng index đề xuất (xem trên).
+- Không có connection pool, không phân trang.
 - Cách sửa race chỉ áp dụng cho giới hạn mượn; các luật nhiều bước khác (ví dụ hai lần trả cùng một loan cùng lúc) chưa được thử.

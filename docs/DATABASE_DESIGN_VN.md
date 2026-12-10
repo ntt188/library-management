@@ -61,8 +61,8 @@ erDiagram
 - **Kiểu dữ liệu:** `DECIMAL(10,2)` cho tiền (không bao giờ dùng FLOAT), `DATE` cho ngày, `ENUM` cho tập loại member cố định (được Strategy pattern dùng ở Task 05), `utf8mb4` cho tiếng Việt.
 - **Ràng buộc đặt ở database, không chỉ ở Java:** UNIQUE, CHECK, FK và NOT NULL bảo vệ dữ liệu kể cả khi code ứng dụng có bug.
 - **Không cascade trên `loan`:** member và sách đã có lịch sử mượn không thể bị xóa, nên lịch sử được giữ lại.
-- **Indexes:** trên `loan(member_id)`, `loan(book_id)`, `loan(due_date)` cho các truy vấn "loan của một member", "loan của một sách" và "quá hạn". Cột PK và UNIQUE tự có index.
-  - **Đính chính (Task 09):** đo trên 500.004 loan, `idx_loan_due_date` **không** được dùng cho truy vấn quá hạn (`return_date IS NULL AND due_date < ?`): quét toàn bảng 80 ms. Index ghép `(return_date, due_date)` giảm còn 3,8 ms. Chưa áp dụng vào `schema.sql`; xem `docs/PERFORMANCE_VN.md`.
+- **Indexes:** trên `loan(member_id)`, `loan(book_id)` và index ghép `loan(return_date, due_date)` cho các truy vấn "loan của một member", "loan của một sách" và "quá hạn". Cột PK và UNIQUE tự có index.
+  - **Thay đổi sau Task 09:** index gốc `loan(due_date)` không được truy vấn quá hạn (`return_date IS NULL AND due_date < ?`) sử dụng (đo trên 500.004 loan: quét toàn bảng, 80 ms) vì gần như mọi loan có `due_date` trong quá khứ. Đã thay bằng `idx_loan_open_due (return_date, due_date)`: 4,3 ms trên cùng dữ liệu (`docs/PERFORMANCE_VN.md`, `evidence/task-09/sql-timing-after-index-fix.txt`). Ảnh ERD của Task 02 vẫn hiển thị index cũ.
 - **`available_copies` được lưu sẵn (denormalized)** thay vì tính từ `loan` mỗi lần. Đây là sự đánh đổi có chủ đích để đọc đơn giản và nhanh; service layer phải cập nhật nó cùng với loan (Task 03).
 - **`fine_amount` được lưu trên `loan`** khi trả sách, nên khi luật phạt đổi sau này thì dữ liệu lịch sử không bị thay đổi.
 

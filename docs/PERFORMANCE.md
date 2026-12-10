@@ -7,7 +7,7 @@ Tools (not part of `src/`): `evidence/task-09/PerfSql.java` (SQL timing and `EXP
 (HTTP load and concurrency probes). Data set for the SQL test: 10,004 books, 20,003 members, 500,004 loans (5,001 unreturned), loaded with a
 recursive CTE into `library_db`, then the database was re-created from `schema.sql` and `seed.sql`.
 
-## 1. SQL speed (`evidence/task-09/sql-timing.txt`)
+## 1. SQL speed (`evidence/task-09/sql-timing-before-index-fix.txt`)
 Median of 30 runs, the exact SQL of the repositories:
 | Query | Plan (`EXPLAIN`) | Median |
 |---|---|---|
@@ -20,7 +20,7 @@ Median of 30 runs, the exact SQL of the repositories:
 **Finding that corrects an earlier statement:** `docs/DATABASE_DESIGN.md` says `idx_loan_due_date` serves the overdue query. With 500k rows it does not:
 almost every loan has `due_date < today`, so that index selects nearly all rows and the optimizer rightly prefers a scan. The selective condition is
 `return_date IS NULL`. Dropping `idx_loan_due_date` changed nothing (79 ms), and re-creating it changed nothing (80 ms).
-A composite index `(return_date, due_date)` fixes it. **It is not applied to `schema.sql`** (a schema change is the project owner's decision); the experiment index was removed after the test.
+A composite index `(return_date, due_date)` fixes it. **It is now in `schema.sql`** as `idx_loan_open_due` (replacing `idx_loan_due_date`). Re-measured with the new schema on the same data (`evidence/task-09/sql-timing-after-index-fix.txt`): overdue query **4.3 ms** (`range` on the new index); control with the index dropped 78.6 ms; index re-created 4.2 ms.
 The member and book indexes could not be dropped for comparison because foreign keys need them.
 
 Opening one JDBC connection costs about 1 ms; the code opens one per query (no pool), which is fine at this size but is a limit under heavy load.
@@ -53,5 +53,5 @@ The number comes from `Member.getMaxBooks()`, and a unit test checks that the se
 - No coverage of the load of many different users, long runs (soak test), or very large result sets beyond the sizes above.
 - Results are from one machine and one run; no statistical comparison between runs, no profiler.
 - The probes are scripts started by hand, not part of `mvn test`.
-- No connection pool, no pagination, no recommended index applied (see above).
+- No connection pool, no pagination.
 - The race fix covers the borrow limit; other multi-step rules (for example two returns of the same loan at the same instant) were not probed.

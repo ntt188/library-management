@@ -1,0 +1,33 @@
+== database/verify.sql
+|  3 | Design Patterns                                 | Software Engineering | Erich Gamma      |                2 |            2 |
+|  4 | Patterns of Enterprise Application Architecture | Software Engineering | Martin Fowler    |                1 |            1 |
++----+-------------------------------------------------+----------------------+------------------+------------------+--------------+
++-----------------------------------------------------------+
+| step                                                      |
++-----------------------------------------------------------+
+| 4. Active loans past due date (overdue, as of 2026-12-08) |
++-----------------------------------------------------------+
++----+--------------+-------------+------------+------------+--------------+
+| id | member       | member_type | title      | due_date   | days_overdue |
++----+--------------+-------------+------------+------------+--------------+
+|  4 | Nguyen Van A | STUDENT     | Clean Code | 2026-11-24 |           14 |
++----+--------------+-------------+------------+------------+--------------+
++---------------------+
+| step                |
++---------------------+
+| 5. Loans per member |
++---------------------+
++--------------+-------------+--------------+
+| name         | total_loans | active_loans |
++--------------+-------------+--------------+
+| Nguyen Van A |           2 |            1 |
+| Tran Thi B   |           1 |            1 |
+| Le Van C     |           1 |            0 |
++--------------+-------------+--------------+
+== database/negative-tests.sql
+ERROR 1062 (23000) at line 5: Duplicate entry '9780134685991' for key 'book.uq_book_isbn'
+ERROR 3819 (HY000) at line 9: Check constraint 'ck_book_available' is violated.
+ERROR 1452 (23000) at line 13: Cannot add or update a child row: a foreign key constraint fails (`library_db`.`book`, CONSTRAINT `fk_book_category` FOREIGN KEY (`category_id`) REFERENCES `category` (`id`))
+ERROR 3819 (HY000) at line 17: Check constraint 'ck_loan_dates' is violated.
+ERROR 1451 (23000) at line 21: Cannot delete or update a parent row: a foreign key constraint fails (`library_db`.`loan`, CONSTRAINT `fk_loan_member` FOREIGN KEY (`member_id`) REFERENCES `member` (`id`))
+ERROR 1265 (01000) at line 24: Data truncated for column 'member_type' at row 1

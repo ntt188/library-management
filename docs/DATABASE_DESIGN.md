@@ -59,8 +59,8 @@ erDiagram
 - **Data types:** `DECIMAL(10,2)` for money (never FLOAT), `DATE` for dates, `ENUM` for the fixed set of member types (used by the Strategy pattern in Task 05), `utf8mb4` for Vietnamese text.
 - **Constraints in the database, not only in Java:** UNIQUE, CHECK, FK and NOT NULL protect data even if application code has a bug.
 - **No cascade on `loan`:** members and books with loan history cannot be deleted, so history is preserved.
-- **Indexes:** on `loan(member_id)`, `loan(book_id)`, `loan(due_date)` for "loans of a member", "loans of a book" and "overdue" queries. PK and UNIQUE columns are indexed automatically.
-  - **Correction (Task 09):** measured on 500,004 loans, `idx_loan_due_date` is **not** used by the overdue query (`return_date IS NULL AND due_date < ?`): 80 ms full scan. A composite index `(return_date, due_date)` brings it to 3.8 ms. Not applied to `schema.sql` yet; see `docs/PERFORMANCE.md`.
+- **Indexes:** on `loan(member_id)`, `loan(book_id)` and the composite `loan(return_date, due_date)` for "loans of a member", "loans of a book" and "overdue" queries. PK and UNIQUE columns are indexed automatically.
+  - **Change after Task 09:** the original index on `loan(due_date)` was not used by the overdue query (`return_date IS NULL AND due_date < ?`; measured on 500,004 loans: full scan, 80 ms) because nearly every loan has `due_date` in the past. It was replaced by `idx_loan_open_due (return_date, due_date)`: 4.3 ms on the same data (`docs/PERFORMANCE.md`, `evidence/task-09/sql-timing-after-index-fix.txt`). The ERD image of Task 02 shows the older index.
 - **`available_copies` is stored (denormalized)** instead of computed from `loan` each time. It is a deliberate trade-off for simple, fast reads; the service layer must update it together with the loan (Task 03).
 - **`fine_amount` is stored on `loan`** when the book is returned, so a later change of fine rules does not alter historical data.
 

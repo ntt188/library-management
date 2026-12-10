@@ -1,0 +1,26 @@
+# Task 09 follow-up: SAME data set as sql-timing-before-index-fix.txt (500,004 loans, 5,001 overdue), but with the schema.sql that now has idx_loan_open_due (return_date, due_date). 2026-12-10 15:42
+# MySQL 8.2 local, JDBC, 30 timed runs after 5 warm-ups per query
+rows in book: 10004
+rows in member: 20003
+rows in loan: 500004
+
+== A. With the indexes from schema.sql (statistics refreshed with ANALYZE TABLE) ==
+  EXPLAIN: type=range key=idx_loan_open_due rows(estimate)=5001 Extra=Using index condition
+A1 overdue loans, indexes of schema.sql                    rows=5001   median=    4.31 ms  max=   47.02 ms
+  EXPLAIN: type=ref key=idx_loan_member rows(estimate)=25 Extra=Using where
+A2 active loans of one member (idx_loan_member)            rows=0      median=    0.25 ms  max=    0.45 ms
+  EXPLAIN: type=ALL key=null rows(estimate)=9981 Extra=Using where; Using filesort
+A3 book search title LIKE '%Perf Book 77%'                 rows=111    median=    3.22 ms  max=    3.37 ms
+  EXPLAIN: type=const key=uq_book_isbn rows(estimate)=1 Extra=Using index
+A4 ISBN exists check (UNIQUE index)                        rows=1      median=    0.17 ms  max=    0.36 ms
+
+== B. Control: idx_loan_open_due DROPPED (experiment, re-created after) ==
+  EXPLAIN: type=ALL key=null rows(estimate)=498834 Extra=Using where; Using filesort
+B1 overdue loans, composite index dropped                  rows=5001   median=   78.63 ms  max=   80.19 ms
+
+== C. After re-creating the index ==
+  EXPLAIN: type=range key=idx_loan_open_due rows(estimate)=5001 Extra=Using index condition
+C1 overdue loans, composite index re-created               rows=5001   median=    4.15 ms  max=    5.27 ms
+
+== D. Cost of opening a JDBC connection (the app opens one per query: no pool) ==
+D1 open + close one connection                             median=    1.16 ms  max=    7.28 ms
