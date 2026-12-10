@@ -71,3 +71,12 @@ Rule 2 and the interface-based design let us swap the database or fake the repos
 - New `strategy` package (`FineStrategy` + per-member-type rules) and `factory` package (`MemberFactory`, `FineStrategyFactory`). See `docs/DESIGN_PATTERNS.md`.
 - `BorrowServiceImpl` and `MemberServiceImpl` take the factories by constructor; `JdbcMemberRepository` takes `MemberFactory`. `Main` registers the types.
 - The two `switch (type)` blocks and the `FINE_PER_DAY` constant are removed.
+
+## 8. DTOs (added with the REST API)
+DTOs (Data Transfer Objects) are the objects that carry exactly the JSON that enters and leaves the system. They are in `com.library.api.dto`: three request DTOs (`AddBookRequestDto`, `RegisterMemberRequestDto`, `BorrowRequestDto`), three response DTOs (`BookResponseDto`, `MemberResponseDto`, `LoanResponseDto`) and `ErrorResponseDto`.
+
+**Why only at the API boundary, not between service and app:**
+- The outside world (JSON clients) is the only place where the shape must stay stable and must not expose domain internals, so that is where DTOs are used. A response DTO can add or hide a field without changing `Book`, `Member` or `Loan`.
+- Inside the application, services return domain objects. `Book`, `Member` and `Loan` are immutable and hold nothing that must be hidden, so DTOs between service and console would add about seven classes plus mapping code and solve no concrete problem at this size.
+
+**Trade-off:** the console (`app`) and the API both know the domain classes. If the domain changes, both must be checked; only the API is protected by DTOs. For a larger project, DTOs per layer (or per use case) would be worth the extra code.

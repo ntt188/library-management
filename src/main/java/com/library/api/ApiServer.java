@@ -1,13 +1,13 @@
 package com.library.api;
 
 import com.google.gson.JsonSyntaxException;
-import com.library.api.Dtos.AddBookRequest;
-import com.library.api.Dtos.BookResponse;
-import com.library.api.Dtos.BorrowRequest;
-import com.library.api.Dtos.ErrorResponse;
-import com.library.api.Dtos.LoanResponse;
-import com.library.api.Dtos.MemberResponse;
-import com.library.api.Dtos.RegisterMemberRequest;
+import com.library.api.dto.AddBookRequestDto;
+import com.library.api.dto.BookResponseDto;
+import com.library.api.dto.BorrowRequestDto;
+import com.library.api.dto.ErrorResponseDto;
+import com.library.api.dto.LoanResponseDto;
+import com.library.api.dto.MemberResponseDto;
+import com.library.api.dto.RegisterMemberRequestDto;
 import com.library.domain.Book;
 import com.library.exception.BookNotAvailableException;
 import com.library.exception.BookNotFoundException;
@@ -101,18 +101,18 @@ public class ApiServer {
             }
             route(ex);
         } catch (JsonSyntaxException | NumberFormatException e) {
-            send(ex, 400, new ErrorResponse("Invalid request body or path"));
+            send(ex, 400, new ErrorResponseDto("Invalid request body or path"));
         } catch (ApiRequestException e) {
-            send(ex, e.status, new ErrorResponse(e.getMessage()));
+            send(ex, e.status, new ErrorResponseDto(e.getMessage()));
         } catch (LibraryException e) {
             int status = statusOf(e);
             if (status == 500) {
                 e.printStackTrace(); // database problems: keep the cause in the server log
             }
-            send(ex, status, new ErrorResponse(status == 500 ? "Internal server error" : e.getMessage()));
+            send(ex, status, new ErrorResponseDto(status == 500 ? "Internal server error" : e.getMessage()));
         } catch (RuntimeException e) {
             e.printStackTrace(); // real cause stays in the server log; the client gets no internals
-            send(ex, 500, new ErrorResponse("Internal server error"));
+            send(ex, 500, new ErrorResponseDto("Internal server error"));
         }
     }
 
@@ -125,35 +125,35 @@ public class ApiServer {
             if (method.equals("GET")) {
                 listBooks(ex);
             } else if (method.equals("POST")) {
-                AddBookRequest r = body(ex, AddBookRequest.class);
+                AddBookRequestDto r = body(ex, AddBookRequestDto.class);
                 maxLength(r.title(), 255, "title");
                 maxLength(r.isbn(), 20, "isbn");
                 var book = bookService.addBook(r.title(), r.isbn(), required(r.categoryId(), "categoryId"),
                         required(r.copies(), "copies"));
-                send(ex, 201, BookResponse.of(book));
+                send(ex, 201, BookResponseDto.of(book));
             } else {
                 throw new ApiRequestException(405, "Method not allowed");
             }
         } else if (resource.equals("members") && p.length == 1) {
             if (method.equals("GET")) {
-                send(ex, 200, memberService.listAll().stream().map(MemberResponse::of).toList());
+                send(ex, 200, memberService.listAll().stream().map(MemberResponseDto::of).toList());
             } else if (method.equals("POST")) {
-                RegisterMemberRequest r = body(ex, RegisterMemberRequest.class);
+                RegisterMemberRequestDto r = body(ex, RegisterMemberRequestDto.class);
                 maxLength(r.name(), 150, "name");
                 maxLength(r.email(), 150, "email");
                 maxLength(r.type(), 20, "type");
-                send(ex, 201, MemberResponse.of(memberService.registerMember(r.name(), r.email(), r.type())));
+                send(ex, 201, MemberResponseDto.of(memberService.registerMember(r.name(), r.email(), r.type())));
             } else {
                 throw new ApiRequestException(405, "Method not allowed");
             }
         } else if (resource.equals("loans") && p.length == 1 && method.equals("POST")) {
-            BorrowRequest r = body(ex, BorrowRequest.class);
+            BorrowRequestDto r = body(ex, BorrowRequestDto.class);
             var loan = borrowService.borrowBook(required(r.memberId(), "memberId"), required(r.bookId(), "bookId"));
-            send(ex, 201, LoanResponse.of(loan));
+            send(ex, 201, LoanResponseDto.of(loan));
         } else if (resource.equals("loans") && p.length == 2 && p[1].equals("overdue") && method.equals("GET")) {
-            send(ex, 200, borrowService.listOverdueLoans().stream().map(LoanResponse::of).toList());
+            send(ex, 200, borrowService.listOverdueLoans().stream().map(LoanResponseDto::of).toList());
         } else if (resource.equals("loans") && p.length == 3 && p[2].equals("return") && method.equals("POST")) {
-            send(ex, 200, LoanResponse.of(borrowService.returnBook(Integer.parseInt(p[1]))));
+            send(ex, 200, LoanResponseDto.of(borrowService.returnBook(Integer.parseInt(p[1]))));
         } else if (isKnownResource(resource)) {
             throw new ApiRequestException(405, "Method not allowed");
         } else {
@@ -171,7 +171,7 @@ public class ApiServer {
         String title = queryParam(ex, "title");
         maxLength(title, 255, "title");
         List<Book> books = title == null ? bookService.listAll() : bookService.searchByTitle(title);
-        send(ex, 200, books.stream().map(BookResponse::of).toList());
+        send(ex, 200, books.stream().map(BookResponseDto::of).toList());
     }
 
     private static boolean isKnownResource(String r) {

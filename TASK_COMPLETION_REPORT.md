@@ -372,7 +372,7 @@ Java SE (HTTP, JSON, xử lý lỗi) và Software Design (thêm lớp giao diệ
 Cho phép đăng ký member, thêm/tìm sách, mượn, trả, xem quá hạn qua HTTP/JSON, dùng đúng các service hiện có.
 
 #### 4. Work Performed
-- Package mới `com.library.api` (`ApiServer`, `Dtos`, `Json`) và `ApiMain` (cửa vào thứ hai). Không sửa file Java nào của Task 01–06; `pom.xml` thêm Gson 2.10.1 và một execution `api` cho `exec:java`. (Đúng tại thời điểm Task 07; Task 09 sau đó có sửa `LoanRepository`, `JdbcLoanRepository`, `BorrowServiceImpl` để vá lỗi race, xem Task 09.)
+- Package mới `com.library.api` (`ApiServer`, `Json`) và `com.library.api.dto` (7 DTO) và `ApiMain` (cửa vào thứ hai). Không sửa file Java nào của Task 01–06; `pom.xml` thêm Gson 2.10.1 và một execution `api` cho `exec:java`. (Đúng tại thời điểm Task 07; Task 09 sau đó có sửa `LoanRepository`, `JdbcLoanRepository`, `BorrowServiceImpl` để vá lỗi race, xem Task 09.)
 - 7 endpoint, ánh xạ exception → mã HTTP (400/404/409/405/500) trong `ApiServer.statusOf`.
 - 19 test gọi HTTP thật trên cổng trống với repository giả; chạy thật với MySQL bằng `curl`.
 
@@ -380,7 +380,7 @@ Cho phép đăng ký member, thêm/tìm sách, mượn, trả, xem quá hạn qu
 | Thành phần | Nội dung |
 |---|---|
 | `api/ApiServer.java` | `HttpServer` của JDK, chỉ dùng interface service + domain + exception; nghe `127.0.0.1` |
-| `api/Dtos.java` | request/response dạng record, JSON không phụ thuộc trực tiếp vào domain |
+| `api/dto/*Dto.java` (7 file) | request/response dạng record, mỗi dạng JSON một file; JSON không phụ thuộc trực tiếp vào domain. DTO chỉ dùng ở tầng API (giải thích ở `docs/ARCHITECTURE.md` mục 8) |
 | `ApiMain.java` | composition root thứ hai (wiring giống `Main`); nạp driver MySQL tường minh |
 | `docs/API.md` | endpoint, mã lỗi, thiết kế, giới hạn |
 

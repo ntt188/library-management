@@ -73,3 +73,12 @@ Quy tắc 2 và thiết kế dựa trên interface giúp đổi database hoặc 
 - Package mới `strategy` (`FineStrategy` + luật theo loại member) và `factory` (`MemberFactory`, `FineStrategyFactory`). Xem `docs/DESIGN_PATTERNS.md`.
 - `BorrowServiceImpl` và `MemberServiceImpl` nhận các factory qua constructor; `JdbcMemberRepository` nhận `MemberFactory`. `Main` đăng ký (register) các loại.
 - Hai khối `switch (type)` và hằng số `FINE_PER_DAY` đã bị xóa.
+
+## 8. DTO (thêm cùng REST API)
+DTO (Data Transfer Object) là các đối tượng mang đúng dữ liệu JSON đi vào và đi ra hệ thống. Chúng nằm trong `com.library.api.dto`: ba DTO request (`AddBookRequestDto`, `RegisterMemberRequestDto`, `BorrowRequestDto`), ba DTO response (`BookResponseDto`, `MemberResponseDto`, `LoanResponseDto`) và `ErrorResponseDto`.
+
+**Vì sao chỉ ở ranh giới API, không dùng giữa service và app:**
+- Chỉ phía bên ngoài (client JSON) cần hình dạng dữ liệu ổn định và không được lộ chi tiết bên trong domain, nên DTO dùng ở đó. DTO response có thể thêm hoặc ẩn một trường mà không phải đổi `Book`, `Member`, `Loan`.
+- Bên trong ứng dụng, service trả đối tượng domain. `Book`, `Member`, `Loan` là bất biến và không chứa gì cần giấu, nên thêm DTO giữa service và console sẽ thêm khoảng bảy lớp cùng code ánh xạ mà không giải quyết vấn đề cụ thể nào ở quy mô này.
+
+**Đánh đổi:** console (`app`) và API đều biết các lớp domain. Nếu domain đổi, cả hai phải kiểm tra; chỉ API được DTO bảo vệ. Với project lớn hơn, DTO theo từng tầng (hoặc từng use case) đáng để đổi lấy thêm code.
