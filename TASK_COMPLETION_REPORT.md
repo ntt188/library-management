@@ -495,6 +495,45 @@ Java Testing (kiểm thử hiệu năng và đồng thời), Database Design (in
 
 ---
 
+## TECHNOLOGY CHOICES AND RATIONALE (lý do chọn công nghệ)
+
+> Mục này giải thích vì sao project dùng các công nghệ dưới đây và cái giá phải trả. Đây không phải một task nên không có Mentor Confirmation riêng; nó nằm trong bản Report để Mentor đọc cùng các task.
+> Cột "Ai quyết định" ghi trung thực: nhóm **A** là quyết định học viên đã xác nhận ngay từ đầu; nhóm **B** là lựa chọn của trợ lý (Claude) trong lúc làm, học viên chưa chọn riêng từng cái.
+
+#### 1. Bộ công nghệ chính
+
+| Công nghệ | Ai quyết định | Vì sao chọn cho project này | Đánh đổi và phương án khác | Dùng ở đâu |
+|---|---|---|---|---|
+| **Java 17** (đang chạy 17.0.9) | A | Bản LTS; đề Mock là Java Phase 1; có `record` và `HttpClient` chuẩn dùng cho `Dtos` và test API mà không cần thư viện | Chưa so sánh với Java 21; không dùng tính năng mới hơn 17 | toàn project |
+| **Maven 3.9** | A | Chuẩn phổ biến, khai báo dependency và chạy test/coverage bằng một lệnh (`mvn test`); chạy offline được sau lần tải đầu | Gradle nhanh hơn ở project lớn nhưng không cần cho project này | `pom.xml` |
+| **MySQL 8.2 + InnoDB** | A | Cần database quan hệ có PK/FK/UNIQUE/CHECK và transaction cho quan hệ sách – member – loan; học viên đã có MySQL và Workbench để chụp ERD | Không chọn NoSQL vì dữ liệu có quan hệ rõ và cần ràng buộc toàn vẹn; PostgreSQL cũng phù hợp nhưng không so sánh | `database/schema.sql` |
+| **JDBC thuần** (mysql-connector-j 8.4.0), không Hibernate/JPA | A | Mục tiêu học: thấy trực tiếp SQL, `PreparedStatement`, transaction (`setAutoCommit`, commit/rollback) và chống SQL injection; phạm vi project nhỏ nên ORM không cần thiết | Phải tự viết SQL và ánh xạ dòng → đối tượng (nhiều code lặp); chưa có connection pool (mỗi truy vấn mở một kết nối, đo được khoảng 1 ms); Hibernate/JPA sẽ ngắn hơn nhưng che mất phần học chính | `repository/jdbc` |
+| **JUnit 5** (5.10.2) | A | Chuẩn của Java; có test tham số hóa dùng cho LSP trên mọi lớp con `Member` | Không dùng TestNG vì không có nhu cầu riêng | `src/test` |
+| **Kiến trúc phân tầng** (app → service → repository, domain ở giữa) | A | Tách nghiệp vụ khỏi giao diện và database: đổi giao diện (console → API) hoặc test service bằng repository giả mà không sửa nghiệp vụ. Đã chứng minh ở Task 07 (API tái dùng nguyên service) và Task 06 (69 test không cần MySQL) | Nhiều file/interface hơn so với viết gộp; với app rất nhỏ là hơi nhiều lớp | `com.library.*` |
+
+#### 2. Công nghệ thêm trong quá trình làm (nhóm B)
+
+| Công nghệ | Vì sao chọn | Đánh đổi và phương án khác |
+|---|---|---|
+| **Strategy + Factory** (Task 05) | Xóa hằng số phạt dùng chung và các khối `switch` theo loại member; thêm loại mới không sửa lớp cũ (chứng minh bằng `OcpProof`) | Thêm vài lớp nhỏ; **không dùng Builder** vì các lớp chỉ có 4–6 trường |
+| **Repository giả trong bộ nhớ + `Clock` cố định**, không Mockito | Giả hoạt động như database nhỏ nên test kiểm tra kết quả chứ không kiểm tra lời gọi method; ngày tháng lặp lại được | Fake không phải database thật nên không bắt được lỗi SQL hay race (lỗi race Task 09 chỉ lộ khi chạy MySQL thật) |
+| **`HttpServer` của JDK** cho API | Không thêm framework; hợp với phạm vi "Java + JDBC thuần", ít thứ để giải thích | Phải tự viết routing, parse path, mã lỗi (code dài hơn Spring); không có validation, bảo mật, pagination có sẵn. Spring Boot là lựa chọn hợp lý hơn nếu project lớn lên |
+| **Gson 2.10.1** | Thư viện JSON nhỏ, một dependency; Gson tự escape `<` `>` nên giảm rủi ro XSS | Jackson mạnh và phổ biến hơn với Spring; không so sánh hiệu năng. Gson chưa được quét lỗ hổng |
+| **API key qua `X-API-Key`** (Task 08) | Cách xác thực đơn giản nhất che được API khỏi người lạ; key lấy từ biến môi trường nên không vào git | Một key chung, không có user/role, không audit, không HTTPS: chỉ hợp cho chạy local. JWT/OAuth2 phù hợp khi có nhiều người dùng |
+| **Thread pool 16 worker** (Task 09) | `HttpServer` mặc định xử lý từng request một; đo được 247 → 1237 req/s | Con số 16 là chọn thử, chưa tối ưu theo tải |
+| **JaCoCo 0.8.12** | Cho con số coverage thật thay vì nói "chưa đo"; chỉ đo, không ép mức tối thiểu | Coverage chỉ cho biết dòng đã chạy, không cho biết kiểm tốt; vì vậy vẫn giữ mutation check làm tay |
+
+#### 3. Khi nào các lựa chọn này không còn phù hợp (nói thẳng)
+- **Nhiều người dùng hoặc tải lớn:** cần connection pool (ví dụ HikariCP), phân trang, index ghép cho truy vấn quá hạn (đã đo: 80 ms → 3,8 ms), và rất có thể chuyển sang Spring Boot cho API.
+- **Nhiều bảng và quan hệ hơn:** JDBC thuần sẽ lặp code nhiều; lúc đó JPA/Hibernate hoặc jOOQ đáng cân nhắc.
+- **Cần đăng nhập thật:** API key dùng chung phải thay bằng xác thực theo từng user và HTTPS.
+- **Muốn đảm bảo luật tầng và transaction:** nên thêm test tích hợp với database thật (xem `docs/TEST_STRATEGY.md`).
+
+#### 4. Tài liệu liên quan
+`docs/ARCHITECTURE.md` (tầng), `docs/DATABASE_DESIGN.md` (MySQL), `docs/DESIGN_PATTERNS.md` (Strategy/Factory), `docs/TESTING.md` và `docs/TEST_STRATEGY.md` (test), `docs/API.md`, `docs/SECURITY.md`, `docs/PERFORMANCE.md`.
+
+---
+
 ## FINAL REQUIREMENT VERIFICATION
 
 Kiểm tra ngày 2026-12-08, output trong `evidence/final-check.txt`. Cột "Kết quả" chỉ ghi Verified khi có bằng chứng kiểm được; phần phụ thuộc Mentor ghi rõ là chưa có.
