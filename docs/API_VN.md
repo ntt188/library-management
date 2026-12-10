@@ -6,8 +6,9 @@ Một "cửa vào" thứ hai cho cùng các service. Console app (`Main`) không
 
 ## Chạy
 ```bash
-export LIBRARY_API_KEY=<ít nhất 16 ký tự>   # giá trị của riêng bạn; xem docs/SECURITY_VN.md
-mvn exec:java@api                      # http://127.0.0.1:8080/api
+mvn exec:java@api                      # không cần cấu hình: key ngẫu nhiên được in ra khi khởi động
+# hoặc key cố định để demo (ít nhất 16 ký tự, giá trị của riêng bạn; xem docs/SECURITY_VN.md):
+LIBRARY_API_KEY=demo-local-key-1234 mvn exec:java@api   # http://127.0.0.1:8080/api
 mvn exec:java@api -Dexec.args=8089     # cổng khác
 ./evidence/task-07/api-demo.sh         # chạy demo (cần cổng 8089 và cùng key trong biến môi trường)
 ```
@@ -39,7 +40,7 @@ body quá 16 KiB: 413; sai content type: 415. Mọi response (kể cả lỗi) l
 ## Thiết kế
 - `com.library.api.ApiServer` chỉ dùng **interface service**, domain và exception. Không import `repository.jdbc`, `java.sql` hay `util`. Luật nghiệp vụ không viết lại: API gọi `BorrowService.borrowBook`.
 - Dùng `HttpServer` của JDK với 16 worker thread; thư viện thêm mới duy nhất là **Gson 2.10.1** (JSON). Không dùng Spring để khớp phạm vi "Java thuần + JDBC".
-- Response là các record riêng (`Dtos`), nên JSON không đổi khi domain đổi.
+- DTO nằm trong `com.library.api.dto` (`AddBookRequestDto`, `RegisterMemberRequestDto`, `BorrowRequestDto`, `BookResponseDto`, `MemberResponseDto`, `LoanResponseDto`, `ErrorResponseDto`): mỗi dạng JSON một record, nên JSON không đổi khi domain đổi. Xem `docs/ARCHITECTURE_VN.md`, mục 8.
 - `ApiMain` là composition root thứ hai; phần wiring cố ý giống `Main`.
 
 ## Test

@@ -66,14 +66,37 @@ Quy tắc: `domain` không import package khác của project; `service`/`app` k
 
 Mỗi file trong `docs/` có bản tiếng Việt tương ứng (`*_VN.md`, ví dụ `docs/SOLID_REVIEW_VN.md`); bản tiếng Anh là bản gốc.
 
-## Chạy REST API (Task 07)
+## Chạy REST API (Task 07–09)
+API dùng chung database và nghiệp vụ với console app, nên làm xong bước 1–2 của mục "Chạy project" ở trên trước. Cần **hai tab terminal**: một tab chạy server, một tab để gọi thử.
+
+**Tab 1: chạy server** (chọn một trong hai cách)
 ```bash
-export LIBRARY_API_KEY=<ít nhất 16 ký tự, tự đặt, không commit>
-mvn exec:java@api                    # http://127.0.0.1:8080/api  (chỉ localhost)
-curl -H "X-API-Key: $LIBRARY_API_KEY" http://127.0.0.1:8080/api/books
-curl -X POST -H "X-API-Key: $LIBRARY_API_KEY" -H 'Content-Type: application/json' -d '{"memberId":1,"bookId":2}' http://127.0.0.1:8080/api/loans
+mvn exec:java@api
 ```
-Mọi request cần header `X-API-Key` (không có thì 401). Endpoint, mã lỗi và giới hạn: `docs/API.md`; bảo mật: `docs/SECURITY.md`; hiệu năng và đồng thời: `docs/PERFORMANCE.md`. Tổng số test hiện tại: 115 (70 test nghiệp vụ + 34 test API/bảo mật + 11 test tích hợp JDBC cần database `library_test`, tạo một lần bằng `database/create_test_db.sql`; thiếu thì 11 test này bị bỏ qua). Các bản `*_VN.md` tương ứng đều có.
+Cách này không cần cấu hình: server tạo một key ngẫu nhiên và in ra màn hình (`Key for this run only: ...`). Copy key đó.
+
+Muốn key cố định để dễ demo:
+```bash
+LIBRARY_API_KEY=demo-local-key-1234 mvn exec:java@api
+```
+`demo-local-key-1234` chỉ là ví dụ cho máy cá nhân (ít nhất 16 ký tự). Server chỉ nghe ở `127.0.0.1` nên không ai gọi được từ ngoài; không dùng key này ở nơi khác. Tab này bị server giữ cho tới khi bấm `Ctrl+C`.
+
+**Tab 2: gọi thử.** Biến môi trường chỉ có tác dụng trong tab đã đặt nó, nên ở tab này hãy dán key vào thẳng lệnh (thay `<KEY>`):
+```bash
+curl -H "X-API-Key: <KEY>" http://127.0.0.1:8080/api/books
+```
+Kết quả mong đợi: một danh sách JSON các sách. Gọi không có header `X-API-Key` hoặc key sai thì nhận `401`.
+
+Mượn một cuốn sách (đổi dữ liệu trong database):
+```bash
+curl -X POST -H "X-API-Key: <KEY>" -H 'Content-Type: application/json' -d '{"memberId":1,"bookId":2}' http://127.0.0.1:8080/api/loans
+```
+Các lệnh mượn và trả làm thay đổi database; muốn về dữ liệu ban đầu thì chạy lại `database/schema.sql` rồi `database/seed.sql`.
+
+Danh sách endpoint, mã lỗi và giới hạn: `docs/API.md`. Bảo mật: `docs/SECURITY.md`. Hiệu năng và đồng thời: `docs/PERFORMANCE.md`.
+
+## Kiểm thử
+Tổng cộng 115 test: 70 test nghiệp vụ, 34 test API/bảo mật và 11 test tích hợp JDBC. 11 test cuối cần database riêng `library_test` (tạo một lần bằng `database/create_test_db.sql`); thiếu thì chúng bị bỏ qua và `mvn test` vẫn pass. Chiến lược test: `docs/TEST_STRATEGY.md`. Các file trong `docs/` đều có bản `*_VN.md` tương ứng.
 
 Báo cáo từng task và bảng đối chiếu yêu cầu: `TASK_COMPLETION_REPORT.md`. Lý do chọn skill và công nghệ: các mục "Skill selection" và "Technology choices" trong báo cáo đó. Bằng chứng: `evidence/task-01` … `task-09`.
 

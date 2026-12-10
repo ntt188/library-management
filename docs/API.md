@@ -5,8 +5,9 @@ A second front door for the same services. The console app (`Main`) is unchanged
 ## Run
 ```bash
 # 1. database ready (database/schema.sql then database/seed.sql), db.properties filled in
-export LIBRARY_API_KEY=<at least 16 characters>   # your own value; see docs/SECURITY.md
-mvn exec:java@api                      # http://127.0.0.1:8080/api
+mvn exec:java@api                      # no setup: a random key is printed on start
+# or a fixed key for demos (at least 16 characters, your own value; see docs/SECURITY.md):
+LIBRARY_API_KEY=demo-local-key-1234 mvn exec:java@api   # http://127.0.0.1:8080/api
 mvn exec:java@api -Dexec.args=8089     # another port
 ./evidence/task-07/api-demo.sh         # demo calls (expects port 8089 and the same key in the environment)
 ```
@@ -39,7 +40,7 @@ Every response, including errors, is JSON; errors look like `{"error": "..."}`. 
 ## Design
 - `com.library.api.ApiServer` uses only the **service interfaces**, domain and exception types. It does not import `repository.jdbc`, `java.sql` or `util`. Business rules are not repeated: the API calls `BorrowService.borrowBook`, which already applies the limit, due date and transaction.
 - Built on the JDK's `com.sun.net.httpserver.HttpServer` with 16 worker threads; the only new dependency is **Gson 2.10.1** (JSON). No Spring, to match the "plain Java + JDBC" scope of the project.
-- Responses are separate records (`Dtos`), so the JSON does not change when a domain class changes.
+- DTOs live in `com.library.api.dto` (`AddBookRequestDto`, `RegisterMemberRequestDto`, `BorrowRequestDto`, `BookResponseDto`, `MemberResponseDto`, `LoanResponseDto`, `ErrorResponseDto`): one record per JSON shape, so the JSON does not change when a domain class changes. See `docs/ARCHITECTURE.md`, section 8.
 - `ApiMain` is a second composition root. Its wiring copies `Main` on purpose so `Main` stays untouched.
 
 ## Tests
