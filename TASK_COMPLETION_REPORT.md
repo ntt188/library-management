@@ -512,23 +512,54 @@ Java Testing (kiểm thử hiệu năng và đồng thời), Database Design (in
 
 ---
 
+## SKILL SELECTION (lý do chọn skill)
+
+Đề Mock yêu cầu tối thiểu 5 task, mỗi task gắn với một skill. Project chọn **6 skill chính** (Task 01–06) và làm thêm 3 task (Task 07–09) theo phản hồi của Mentor. Mỗi skill được chọn vì project Library Management System thật sự cần nó, không chọn chỉ để đủ số lượng.
+
+#### 1. Vì sao 6 skill này, theo thứ tự này
+Thứ tự đi từ thiết kế đến sản phẩm rồi đến cải tiến và kiểm chứng; mỗi task dùng kết quả của task trước:
+`Software Design → Database Design → Java SE → SOLID → Design Patterns → Java Testing`
+
+| Task | Skill | Vì sao chọn cho project này | Áp dụng ở đâu | Kết quả có thể kiểm |
+|---|---|---|---|---|
+| 01 | Software Design | Cần quyết định cấu trúc trước khi viết code: tách giao diện, nghiệp vụ, truy cập dữ liệu để về sau đổi được từng phần (về sau thật sự thêm API mà không sửa nghiệp vụ) | Phân tầng `app` → `service` → `repository`, `domain` ở giữa; quy tắc import | `docs/ARCHITECTURE.md`, `evidence/task-01/dependency-check.txt` |
+| 02 | Database Design | Dữ liệu thư viện có quan hệ rõ (sách – tác giả nhiều–nhiều, member – loan) và cần ràng buộc toàn vẹn ở database | 6 bảng, PK/FK/UNIQUE/CHECK, `DECIMAL` cho tiền phạt, ERD, index | `database/schema.sql`, `docs/DATABASE_DESIGN.md`, `evidence/task-02/` |
+| 03 | Java SE | Là phần cốt lõi của đề Java Phase 1: OOP, exception, JDBC, transaction; nơi các luật mượn/trả thực sự chạy | `Member` trừu tượng với `Student`/`Teacher`, exception riêng, `PreparedStatement`, transaction mượn/trả | `evidence/task-03/` (demo chạy trên MySQL) |
+| 04 | SOLID Principles | Có code thật của Task 03 để rà soát; chỉ sửa chỗ thật sự vi phạm (SRP, DIP) và ghi rõ chỗ chưa đạt | `ConsoleIO` tách khỏi `ConsoleMenu`, `ConnectionProvider` | `docs/SOLID_REVIEW.md`, `evidence/task-04/` (hành vi không đổi) |
+| 05 | Software Design Patterns | Lỗ hổng OCP còn lại sau Task 04 (hằng số phạt chung, các khối `switch`) là chỗ Strategy và Factory giải quyết trực tiếp | `FineStrategy`, `MemberFactory`, `FineStrategyFactory`; không dùng Builder vì không cần | `docs/DESIGN_PATTERNS.md`, `evidence/task-05/` (thêm loại member mới không sửa lớp cũ) |
+| 06 | Java Testing | Cần bằng chứng rằng luật nghiệp vụ đúng và không hỏng khi sửa code (sau Task 04 và 05 đã có nhiều thay đổi) | JUnit 5, repository giả, `Clock` cố định, test LSP, mutation check | `docs/TESTING.md`, `evidence/task-06/` |
+
+#### 2. Task bổ sung theo phản hồi của Mentor (Task 07–09)
+| Task | Skill | Vì sao chọn | Kết quả |
+|---|---|---|---|
+| 07 | Java SE / Software Design | Mentor nhắc cần có API; kiến trúc phân tầng cho phép thêm cửa vào thứ hai mà không sửa nghiệp vụ | `docs/API.md`, `evidence/task-07/` |
+| 08 | Security | Mentor nhắc security; API vừa mở ra nên cần xác thực, giới hạn đầu vào và chống injection | `docs/SECURITY.md`, `evidence/task-08/` |
+| 09 | Java Testing (performance, concurrency) | Mentor nhắc test performance; cùng lúc tìm ra và sửa một lỗi race thật | `docs/PERFORMANCE.md`, `evidence/task-09/` |
+
+Hai cập nhật sau Task 09 được ghi vào đúng skill của chúng: index ghép (Database Design, Task 02 mục 6b) và test tích hợp JDBC (Java Testing, Task 06 mục 6b).
+
+#### 3. Điều chưa làm
+- Chưa có skill riêng cho DevOps/CI, frontend hay quản lý cấu hình; project là ứng dụng console và API cục bộ nên không nằm trong phạm vi.
+- Mỗi skill ở mức vừa đủ cho một project nhỏ; chưa phải đánh giá chuyên sâu. Mentor chưa xác nhận skill nào (xem cột Mentor Confirmation ở bảng Summary).
+
+---
+
 ## TECHNOLOGY CHOICES AND RATIONALE (lý do chọn công nghệ)
 
-> Mục này giải thích vì sao project dùng các công nghệ dưới đây và cái giá phải trả. Đây không phải một task nên không có Mentor Confirmation riêng; nó nằm trong bản Report để Mentor đọc cùng các task.
-> Cột "Ai quyết định" ghi trung thực: nhóm **A** là quyết định học viên đã xác nhận ngay từ đầu; nhóm **B** là lựa chọn của trợ lý (Claude) trong lúc làm, học viên chưa chọn riêng từng cái.
+Phần này giải thích vì sao project dùng các công nghệ dưới đây và cái giá phải trả khi chọn chúng.
 
 #### 1. Bộ công nghệ chính
 
-| Công nghệ | Ai quyết định | Vì sao chọn cho project này | Đánh đổi và phương án khác | Dùng ở đâu |
-|---|---|---|---|---|
-| **Java 17** (đang chạy 17.0.9) | A | Bản LTS; đề Mock là Java Phase 1; có `record` và `HttpClient` chuẩn dùng cho `Dtos` và test API mà không cần thư viện | Chưa so sánh với Java 21; không dùng tính năng mới hơn 17 | toàn project |
-| **Maven 3.9** | A | Chuẩn phổ biến, khai báo dependency và chạy test/coverage bằng một lệnh (`mvn test`); chạy offline được sau lần tải đầu | Gradle nhanh hơn ở project lớn nhưng không cần cho project này | `pom.xml` |
-| **MySQL 8.2 + InnoDB** | A | Cần database quan hệ có PK/FK/UNIQUE/CHECK và transaction cho quan hệ sách – member – loan; học viên đã có MySQL và Workbench để chụp ERD | Không chọn NoSQL vì dữ liệu có quan hệ rõ và cần ràng buộc toàn vẹn; PostgreSQL cũng phù hợp nhưng không so sánh | `database/schema.sql` |
-| **JDBC thuần** (mysql-connector-j 8.4.0), không Hibernate/JPA | A | Mục tiêu học: thấy trực tiếp SQL, `PreparedStatement`, transaction (`setAutoCommit`, commit/rollback) và chống SQL injection; phạm vi project nhỏ nên ORM không cần thiết | Phải tự viết SQL và ánh xạ dòng → đối tượng (nhiều code lặp); chưa có connection pool (mỗi truy vấn mở một kết nối, đo được khoảng 1 ms); Hibernate/JPA sẽ ngắn hơn nhưng che mất phần học chính | `repository/jdbc` |
-| **JUnit 5** (5.10.2) | A | Chuẩn của Java; có test tham số hóa dùng cho LSP trên mọi lớp con `Member` | Không dùng TestNG vì không có nhu cầu riêng | `src/test` |
-| **Kiến trúc phân tầng** (app → service → repository, domain ở giữa) | A | Tách nghiệp vụ khỏi giao diện và database: đổi giao diện (console → API) hoặc test service bằng repository giả mà không sửa nghiệp vụ. Đã chứng minh ở Task 07 (API tái dùng nguyên service) và Task 06 (69 test không cần MySQL) | Nhiều file/interface hơn so với viết gộp; với app rất nhỏ là hơi nhiều lớp | `com.library.*` |
+| Công nghệ | Vì sao chọn cho project này | Đánh đổi và phương án khác | Dùng ở đâu |
+|---|---|---|---|
+| **Java 17** (đang chạy 17.0.9) | Bản LTS; đề Mock là Java Phase 1; có `record` và `HttpClient` chuẩn dùng cho `Dtos` và test API mà không cần thư viện | Chưa so sánh với Java 21; không dùng tính năng mới hơn 17 | toàn project |
+| **Maven 3.9** | Chuẩn phổ biến, khai báo dependency và chạy test/coverage bằng một lệnh (`mvn test`); chạy offline được sau lần tải đầu | Gradle nhanh hơn ở project lớn nhưng không cần cho project này | `pom.xml` |
+| **MySQL 8.2 + InnoDB** | Cần database quan hệ có PK/FK/UNIQUE/CHECK và transaction cho quan hệ sách – member – loan; học viên đã có MySQL và Workbench để chụp ERD | Không chọn NoSQL vì dữ liệu có quan hệ rõ và cần ràng buộc toàn vẹn; PostgreSQL cũng phù hợp nhưng không so sánh | `database/schema.sql` |
+| **JDBC thuần** (mysql-connector-j 8.4.0), không Hibernate/JPA | Mục tiêu học: thấy trực tiếp SQL, `PreparedStatement`, transaction (`setAutoCommit`, commit/rollback) và chống SQL injection; phạm vi project nhỏ nên ORM không cần thiết | Phải tự viết SQL và ánh xạ dòng → đối tượng (nhiều code lặp); chưa có connection pool (mỗi truy vấn mở một kết nối, đo được khoảng 1 ms); Hibernate/JPA sẽ ngắn hơn nhưng che mất phần học chính | `repository/jdbc` |
+| **JUnit 5** (5.10.2) | Chuẩn của Java; có test tham số hóa dùng cho LSP trên mọi lớp con `Member` | Không dùng TestNG vì không có nhu cầu riêng | `src/test` |
+| **Kiến trúc phân tầng** (app → service → repository, domain ở giữa) | Tách nghiệp vụ khỏi giao diện và database: đổi giao diện (console → API) hoặc test service bằng repository giả mà không sửa nghiệp vụ. Đã chứng minh ở Task 07 (API tái dùng nguyên service) và Task 06 (69 test không cần MySQL) | Nhiều file/interface hơn so với viết gộp; với app rất nhỏ là hơi nhiều lớp | `com.library.*` |
 
-#### 2. Công nghệ thêm trong quá trình làm (nhóm B)
+#### 2. Công nghệ bổ sung trong quá trình làm (Task 05–09)
 
 | Công nghệ | Vì sao chọn | Đánh đổi và phương án khác |
 |---|---|---|

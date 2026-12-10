@@ -75,7 +75,7 @@ curl -X POST -H "X-API-Key: $LIBRARY_API_KEY" -H 'Content-Type: application/json
 ```
 Mọi request cần header `X-API-Key` (không có thì 401). Endpoint, mã lỗi và giới hạn: `docs/API.md`; bảo mật: `docs/SECURITY.md`; hiệu năng và đồng thời: `docs/PERFORMANCE.md`. Tổng số test hiện tại: 115 (70 test nghiệp vụ + 34 test API/bảo mật + 11 test tích hợp JDBC cần database `library_test`, tạo một lần bằng `database/create_test_db.sql`; thiếu thì 11 test này bị bỏ qua). Các bản `*_VN.md` tương ứng đều có.
 
-Báo cáo từng task và bảng đối chiếu yêu cầu: `TASK_COMPLETION_REPORT.md`. Bằng chứng: `evidence/task-01` … `task-09`.
+Báo cáo từng task và bảng đối chiếu yêu cầu: `TASK_COMPLETION_REPORT.md`. Lý do chọn skill và công nghệ: các mục "Skill selection" và "Technology choices" trong báo cáo đó. Bằng chứng: `evidence/task-01` … `task-09`.
 
 ## Giới hạn đã biết
 - Test tự động không bao gồm console UI, `Main`, `ApiMain`, `DatabaseConnection` (kiểm bằng chạy demo). JDBC, transaction và đồng thời đã có test tích hợp nhưng chỉ chạy khi có `library_test`; lời gọi `rollback()` tường minh chưa được test nào chứng minh.
