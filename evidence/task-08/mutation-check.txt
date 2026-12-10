@@ -1,0 +1,16 @@
+Manual mutation check for the security tests (2026-12-10). ApiServer.java was changed, ApiSecurityTest run, then restored from backup.
+
+Mutation 1: authentication check disabled (if (!isAuthenticated(ex)) -> if (false))
+[ERROR] Tests run: 15, Failures: 4, Errors: 0, Skipped: 0
+
+Mutation 2: key compared with a plain prefix match instead of an exact match
+[ERROR] Tests run: 15, Failures: 1, Errors: 0, Skipped: 0
+
+Mutation 3: request body size limit removed
+[ERROR] Tests run: 15, Failures: 1, Errors: 0, Skipped: 0
+
+Mutation 4: field length check removed
+[ERROR] Tests run: 15, Failures: 1, Errors: 0, Skipped: 0
+
+Restored (diff empty).
+after restore: total=103 fail=0 err=0
