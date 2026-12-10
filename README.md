@@ -77,7 +77,7 @@ Báo cáo từng task và bảng đối chiếu yêu cầu: `TASK_COMPLETION_REP
 
 ## Giới hạn đã biết
 - Test tự động không bao gồm JDBC/SQL, transaction, đồng thời và console UI (kiểm bằng chạy demo).
-- Chưa đo coverage.
+- Coverage đo bằng JaCoCo: 47,7% số dòng (logic nghiệp vụ và API 93–100%; JDBC, console, `Main` là 0%). Xem `docs/TESTING.md`.
 - Menu nhập `categoryId` dạng số; tác giả và thể loại chưa quản lý được từ Java (chỉ có trong DB).
 - Ảnh trong `evidence/` (trừ ảnh Workbench ở task-02) là ảnh render từ output thật của lệnh, không phải ảnh chụp IDE.
 - Mentor Review / Confirmation: chưa có (chỉ Mentor điền).

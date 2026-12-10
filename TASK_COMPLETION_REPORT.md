@@ -320,7 +320,7 @@ Có unit test tự động cho logic nghiệp vụ, gồm trường hợp đúng
 - `mvn test`: **69 test, 0 failure, 0 error** (BUILD SUCCESS).
 - Mutation thủ công: phá `hasReachedLimit` (4 test fail), đổi mức phạt Teacher (4 fail), bỏ loanDays khỏi hạn trả (5 fail); sau khi khôi phục, 69/69 pass.
 - Một lỗi trong chính test setup được sửa khi viết test (loan quá hạn dựng sẵn không trừ tồn kho làm fake vi phạm ràng buộc `available <= total`); đây là lỗi của test, không phải của code chính.
-- **Giới hạn:** không test JDBC/SQL, transaction, đồng thời, `ConsoleMenu` và `Main` (chỉ kiểm bằng demo Task 03–05); fake repository không phải database thật; chưa đo coverage (không cấu hình JaCoCo); mutation check làm thủ công 3 lần, không dùng công cụ như PIT.
+- **Giới hạn:** không test JDBC/SQL, transaction, đồng thời, `ConsoleMenu` và `Main` (chỉ kiểm bằng demo Task 03–05); fake repository không phải database thật; coverage chưa được đo ở thời điểm Task 06 (JaCoCo được thêm sau Task 09: 47,7% số dòng, xem `docs/TESTING.md`); mutation check làm thủ công 3 lần, không dùng công cụ như PIT.
 
 #### 7. Evidence
 - `evidence/task-06/01-mvn-test-all-pass.png`, `02-test-inventory.png`, `03-mutation-check.png`, `04-lsp-test-code.png` (render từ output/source thật, không phải ảnh IDE).
@@ -512,7 +512,7 @@ Kiểm tra ngày 2026-12-08, output trong `evidence/final-check.txt`. Cột "K�
 | 9 | **Mentor review và xác nhận** | **CHƯA CÓ** | Cả 6 task đang Pending. Chỉ Mentor mới điền; không tự xác nhận |
 
 ### Giới hạn còn lại của project (nói thẳng khi trình bày)
-- Không có unit test cho JDBC/SQL, transaction, đồng thời, console UI; chưa đo coverage.
+- Không có test tự động cho JDBC/SQL, transaction, đồng thời, console UI. Coverage (JaCoCo): 47,7% số dòng; các phần đó đều 0% (`evidence/coverage/`).
 - Phạt Teacher 500 VND/ngày là quy tắc do dự án chọn, chưa được Mentor xác nhận.
 - Chưa có demo end-to-end cho loan quá hạn của Teacher (chỉ có unit test và `OcpProof`).
 - Menu nhập `categoryId` dạng số; tác giả/thể loại chưa quản lý từ Java.

@@ -28,9 +28,21 @@ Tôi cố ý phá code chính ba lần (`evidence/task-06/mutation-check.txt`): 
 ## Giới hạn (nói thẳng)
 - **Chưa test:** JDBC repositories và SQL (cần database thật), console menu (`ConsoleMenu`/`ConsoleIO`), `Main`. Các phần này được kiểm bằng demo ở Task 03–05, không phải bằng test tự động.
 - **Fake không phải database:** transaction thật (commit/rollback, guard `available_copies > 0`) và concurrency **chưa** được test.
-- **Không có con số coverage:** JaCoCo chưa được cấu hình nên tôi không nêu phần trăm.
+- **Coverage:** đã đo bằng JaCoCo từ sau Task 09 (xem mục "Coverage" bên dưới). Đây chỉ là phép đo; không đặt mức tối thiểu và con số không được chỉnh cho đẹp.
 - Mutation check làm thủ công (3 lần), không dùng công cụ tự động như PIT.
 
 
 ## Bổ sung sau này (Task 07-09)
 Sau khi viết tài liệu này, project có thêm `ApiServerTest` (19 test), `ApiSecurityTest` (15) và một test mới trong `BorrowServiceTest`, nên `mvn test` hiện chạy **104 test**. Các phép thử hiệu năng và đồng thời là script chạy tay, không nằm trong `mvn test` (xem `docs/PERFORMANCE_VN.md`). Giới hạn "không có test đồng thời" ở trên vẫn đúng với test tự động.
+
+## Coverage (JaCoCo 0.8.12, thêm sau Task 09)
+`mvn test` giờ còn tạo `target/site/jacoco/index.html`. Kết quả với cả 104 test (`evidence/coverage/`): **47,7% số dòng (316/663), 48,7% instruction, 64,3% branch.**
+| Package | Số dòng |
+|---|---|
+| `service.impl`, `factory`, `strategy` | 100% |
+| `api` | 97,1% (134/138) |
+| `domain` | 93,8% (75/80) |
+| `exception` | 80,0% |
+| `com.library` (`Main`, `ApiMain`), `app` (`ConsoleMenu`, `ConsoleIO`), `repository.jdbc`, `util` | **0%** |
+
+Tổng thấp là thật, không phải lỗi đo: logic nghiệp vụ và API được phủ tốt, còn mọi thứ cần MySQL hoặc console (repository JDBC 177 dòng, menu console 93, các class `Main` 49, `DatabaseConnection` 15) **không có test tự động**. Các phần này chỉ được kiểm bằng demo và phép thử chạy tay. Coverage chỉ cho biết dòng đó đã chạy, không cho biết được kiểm tra tốt; mutation check là bằng chứng tốt hơn cho phần đã test.

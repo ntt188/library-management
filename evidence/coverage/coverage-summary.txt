@@ -1,0 +1,28 @@
+JaCoCo 0.8.12 coverage from `mvn test` (104 tests), measured 2026-12-10. Source: target/site/jacoco/jacoco.xml (JaCoCo's own totals).
+
+package                          instr  branch    line   lines covered/total
+com.library                       0.0%    0.0%    0.0%   0/49
+com.library.api                  97.8%   85.3%   97.1%   134/138
+com.library.app                   0.0%    0.0%    0.0%   0/93
+com.library.domain               78.5%   84.4%   93.8%   75/80
+com.library.exception            76.2%    n/a    80.0%   16/20
+com.library.factory              97.7%   87.5%  100.0%   16/16
+com.library.repository            n/a     n/a     n/a    0/0
+com.library.repository.jdbc       0.0%    0.0%    0.0%   0/177
+com.library.service               n/a     n/a     n/a    0/0
+com.library.service.impl         97.9%   90.6%  100.0%   65/65
+com.library.strategy            100.0%   75.0%  100.0%   10/10
+com.library.util                  0.0%    0.0%    0.0%   0/15
+TOTAL                            48.7%   64.3%   47.7%   316/663
+
+Classes with 0% line coverage (no automated test reaches them):
+  com.library.exception.DataAccessException            0/2 lines
+  com.library.Main                                     0/19 lines
+  com.library.ApiMain                                  0/30 lines
+  com.library.util.DatabaseConnection                  0/15 lines
+  com.library.repository.jdbc.JdbcMemberRepository     0/47 lines
+  com.library.repository.jdbc.JdbcBookRepository       0/46 lines
+  com.library.repository.jdbc.JdbcLoanRepository       0/84 lines
+  com.library.app.ConsoleIO                            0/20 lines
+  com.library.app.ConsoleMenu$Item                     0/1 lines
+  com.library.app.ConsoleMenu                          0/72 lines

@@ -26,9 +26,21 @@ I broke production code on purpose three times (`evidence/task-06/mutation-check
 ## Honest limits
 - **Not tested:** JDBC repositories and SQL (they need a real database), the console menu (`ConsoleMenu`/`ConsoleIO`), `Main`. These were checked by the demo runs in Task 03–05, not by automated tests.
 - **Fakes are not the database:** the real transaction (commit/rollback, `available_copies > 0` guard) and concurrency are **not** tested.
-- **No coverage number:** JaCoCo is not configured, so I do not claim a percentage.
+- **Coverage:** measured with JaCoCo since Task 09 (see "Coverage" below). It is a measurement only; no minimum is enforced and the number was not tuned.
 - The mutation check was manual (3 mutations), not an automated tool such as PIT.
 
 
 ## Later additions (Tasks 07-09)
 After this document was written the project gained `ApiServerTest` (19 tests), `ApiSecurityTest` (15) and one more `BorrowServiceTest` case, so `mvn test` now runs **104 tests**. Performance and concurrency probes are hand-run scripts, not part of `mvn test` (see `docs/PERFORMANCE.md`). The limit "no concurrency tests" below still holds for automated tests.
+
+## Coverage (JaCoCo 0.8.12, added after Task 09)
+`mvn test` now also writes `target/site/jacoco/index.html`. Result with all 104 tests (`evidence/coverage/`): **47.7% of lines (316 of 663), 48.7% of instructions, 64.3% of branches.**
+| Package | Lines |
+|---|---|
+| `service.impl`, `factory`, `strategy` | 100% |
+| `api` | 97.1% (134/138) |
+| `domain` | 93.8% (75/80) |
+| `exception` | 80.0% |
+| `com.library` (`Main`, `ApiMain`), `app` (`ConsoleMenu`, `ConsoleIO`), `repository.jdbc`, `util` | **0%** |
+
+The low total is real, not a measurement problem: the business logic and the API are well covered, while everything that needs MySQL or a console (JDBC repositories 177 lines, console menu 93, `Main` classes 49, `DatabaseConnection` 15) has **no automated test**. Those parts were checked by hand-run demos and probes only. Line coverage says a line ran, not that it was checked well; the mutation checks are the better evidence for the tested parts.
